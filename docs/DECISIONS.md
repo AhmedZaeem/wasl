@@ -86,3 +86,11 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **There is no way to ask a browser if it supports partial tabs.** A tab that hides the app for a second without being hidden itself, or that reports less than 240 dp above it, ends in `sheet_not_partial`.
 - **Leaving the app closes the session.** Coming back starts a new channel, and calls from before it are refused.
 - **If Android stops the app, an open tab stays without a channel.** The user closes it and opens the sheet again.
+
+## Tab engine
+
+- **`BrowserTabEngine` runs the WebView protocol in a full browser tab,** so the wallet sees a real browser page on your domain. The chat, tools and approval cards stay in Kotlin.
+- **It never opens the tab on its own.** Opening a tab takes the screen, so a lost page ends in `Broken` until the user taps.
+- **Hiding the tab keeps the channel.** Chrome stops a hidden page between 60 and 90 seconds on the emulator, and a question sent after that gets no answer. The engine does not detect this yet.
+- **Chrome checks the site again on each channel request.** Only the first good result asks for a channel, or the requests never end.
+- **After a reload Chrome says the channel is ready twice,** the first time before it takes messages. The sheet waits for one that works.

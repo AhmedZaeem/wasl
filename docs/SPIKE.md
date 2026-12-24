@@ -74,6 +74,21 @@ WebView settings read on the emulator: Safe Browsing on, file and content access
 
 To open it, run `adb shell am start -n wasl.spike/.SheetActivity`.
 
+### Hosted pages
+
+`https://wasl.azaeem.cloud`, same emulator, Chrome 158.0.8127.107, 2026-12-24, no account and no wallet.
+
+| Tried | Result |
+| --- | --- |
+| Relationship check | The site and the app are linked |
+| Sheet messages (B12) | `Open` in both directions 2 s after the tap, and again within 0.8 s after each of two reloads. No tool was called |
+| Compose above the hosted sheet (B11) | 55% of the height, and it takes taps |
+| Tab engine | `ready`, `init` and `noWallet`, again after a reload. Back ends in `tab_closed` |
+| Hidden tab | The page answers after 5, 30 and 60 s hidden. It does not answer at 90 and 180 s |
+| Shown again | Opening the same address brings the tab back, reloads the page, and it answers |
+
+The hidden tab had nothing running. A tab with an answer on its way was not measured. To run it again: `adb shell am start -n wasl.spike/.TabProbeActivity`, then read the `wasl-tab` log for 190 s.
+
 ### Run the WebView checks again
 
 With `:spike` installed on a device:
