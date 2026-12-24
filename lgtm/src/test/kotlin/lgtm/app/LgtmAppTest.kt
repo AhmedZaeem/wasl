@@ -315,6 +315,16 @@ class LgtmAppTest {
     }
 
     @Test
+    fun `a long suggestion stays on one line`() {
+        start(isOn = true)
+        tapTab(Tab.COACH)
+        waitForText("Write me a challenge for my weakest skill")
+        val heights = listOf("What should I practise today?", "Write me a challenge for my weakest skill")
+            .map { rule.onNodeWithText(it).fetchSemanticsNode().size.height }
+        assertEquals(1, heights.toSet().size)
+    }
+
+    @Test
     fun `the coach remembers the chat until it is cleared`() {
         start(isOn = true)
         link.answers(say("Practise **sql** today."))
