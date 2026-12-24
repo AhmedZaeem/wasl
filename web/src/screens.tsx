@@ -3,6 +3,7 @@ import { AiChatInline, AiConnectProvider, ConnectButton, useAiConnect } from '@t
 import type { Locale } from '@tensorpass/aiconnect-react';
 import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
+import type { Ending } from './loopback.ts';
 import type { SheetLink } from './sheetLink.ts';
 import { wordsOf } from './words.ts';
 
@@ -48,4 +49,9 @@ export function HomeScreen({ client, locale }: ScreenProps): JSX.Element {
       <HomeCard />
     </AiConnectProvider>
   );
+}
+
+export function EndedScreen({ ending, locale }: { ending: Ending; locale: Locale }): JSX.Element {
+  const words = wordsOf(locale);
+  return <p className="wasl-note">{ending === 'replaced' ? words.replaced : words.ended}</p>;
 }

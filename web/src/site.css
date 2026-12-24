@@ -15,3 +15,7 @@ body {
   padding: 48px 24px;
   text-align: center;
 }
+
+.aic-web:not(:has(.aic-web-button)) {
+  display: none;
+}
