@@ -7,6 +7,8 @@ import { FakePort } from '../test/fakePort.ts';
 import { HomeScreen, SheetScreen } from './screens.tsx';
 import { SheetLink } from './sheetLink.ts';
 
+const APP = 'android-app://wasl.example';
+
 const show = async (screen: ReactNode): Promise<HTMLElement> => {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
@@ -23,14 +25,14 @@ beforeEach(() => {
 
 test('the sheet waits for the app, then shows the chat', async () => {
   const client = new AiConnect();
-  const link = new SheetLink(client, location.origin);
+  const link = new SheetLink(client, 'wasl.example');
   const root = await show(<SheetScreen client={client} link={link} locale="ar" />);
   expect(root.textContent).toContain('بانتظار التطبيق');
   expect(root.querySelector('textarea')).toBeNull();
 
   const port = new FakePort();
   await act(async () => {
-    link.accept({ origin: location.origin, ports: [port] } as unknown as MessageEvent);
+    link.accept({ origin: APP, ports: [port] } as unknown as MessageEvent);
     port.receive('init', { system: 'You run a crisis.', tools: [] });
   });
 

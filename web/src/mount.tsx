@@ -6,7 +6,7 @@ import '@tensorpass/aiconnect-react/styles.css';
 import './site.css';
 import { localeOf } from './words.ts';
 
-declare const SITE_KEY: string;
+declare const SITE_KEY: string | undefined;
 declare const OPENROUTER_MODEL: string | undefined;
 
 export function createClient(): AiConnect {
