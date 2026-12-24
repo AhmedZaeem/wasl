@@ -40,6 +40,7 @@ public class BridgeEngine(
     private val newEpoch: () -> String = ::randomEpoch,
     private val onRejected: (Decoded.Rejected) -> Unit = {},
     private val restarts: Boolean = true,
+    private val beforeReply: suspend () -> String? = { null },
 ) : AiEngine {
     private inner class Turn(val id: TurnId) {
         val events = Channel<TurnEvent>(Channel.UNLIMITED)
@@ -65,9 +66,11 @@ public class BridgeEngine(
     private var turn: Turn? = null
     private var signInFailure: String? = null
     private var pings = 0L
-    private var ping: Pair<Long, CompletableDeferred<Unit>>? = null
+    private val waitingPings = HashMap<Long, CompletableDeferred<Unit>>()
+    private val decisions = MutableStateFlow(0)
 
     override val state: StateFlow<EngineState> = current.asStateFlow()
+    public val openDecisions: StateFlow<Int> = decisions.asStateFlow()
 
     public fun start() {
         pageLoading()
@@ -118,9 +121,13 @@ public class BridgeEngine(
         val page = epoch ?: return false
         val id = ++pings
         val answer = CompletableDeferred<Unit>()
-        ping = id to answer
-        transport.post(Protocol.encode(HostMessage.Ping(page, id)))
-        return withTimeoutOrNull(withinMs) { answer.await() } != null
+        waitingPings[id] = answer
+        return try {
+            transport.post(Protocol.encode(HostMessage.Ping(page, id)))
+            withTimeoutOrNull(withinMs) { answer.await() } != null
+        } finally {
+            waitingPings.remove(id)
+        }
     }
 
     public fun stopTurn(code: String, message: String) {
@@ -198,7 +205,7 @@ public class BridgeEngine(
                 run(message.id, ToolCall(message.turnId, message.callId, message.name, message.args))
             is PageMessage.Cancel -> turn?.jobs?.remove(message.id)?.cancel()
             is PageMessage.Done -> onTurn(message.turnId) { finish(it, message) }
-            is PageMessage.Pong -> ping?.takeIf { it.first == message.id }?.second?.complete(Unit)
+            is PageMessage.Pong -> waitingPings[message.id]?.complete(Unit)
             is PageMessage.Failed -> onTurn(message.turnId) {
                 it.events.trySend(TurnEvent.Failed(message.code, message.message))
                 end(it)
@@ -236,9 +243,15 @@ public class BridgeEngine(
     private fun approve(id: Long, call: ToolCall) {
         val asked = turnOf(call) ?: return reply(id, approved = false)
         asked.launch(id) {
-            val approved = tools.authorize(call)
-            if (!approved) asked.events.trySend(TurnEvent.ToolFinished(call, ToolErrors.declined))
-            reply(id, approved)
+            decisions.value++
+            try {
+                val approved = tools.authorize(call)
+                if (!approved) asked.events.trySend(TurnEvent.ToolFinished(call, ToolErrors.declined))
+                val failure = beforeReply()
+                if (failure == null) reply(id, approved) else stopTurn(failure, "The page does not answer")
+            } finally {
+                decisions.value--
+            }
         }
     }
 
