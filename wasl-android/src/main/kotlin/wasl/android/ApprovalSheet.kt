@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -70,13 +71,13 @@ internal const val HOLD_FILL_ALPHA = 0.25f
 private const val ARM_MS = 500L
 
 @Composable
-public fun ApprovalSheet(card: OpenCard?, onAnswer: (OpenCard, Boolean) -> Unit) {
-    if (card != null) key(card) { Sheet(card, onAnswer) }
+public fun ApprovalSheet(card: OpenCard?, onAnswer: (OpenCard, Boolean) -> Unit, bottomCover: Dp = 0.dp) {
+    if (card != null) key(card) { Sheet(card, bottomCover, onAnswer) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(card: OpenCard, onAnswer: (OpenCard, Boolean) -> Unit) {
+private fun Sheet(card: OpenCard, bottomCover: Dp, onAnswer: (OpenCard, Boolean) -> Unit) {
     val latest by rememberUpdatedState(onAnswer)
     var isAnswered by remember { mutableStateOf(false) }
     var isArmed by remember { mutableStateOf(false) }
@@ -95,6 +96,7 @@ private fun Sheet(card: OpenCard, onAnswer: (OpenCard, Boolean) -> Unit) {
     }
     ModalBottomSheet(
         onDismissRequest = { answer(false) },
+        modifier = Modifier.padding(bottom = bottomCover),
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
     ) {
         DropObscuredTouches()
