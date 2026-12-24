@@ -1,8 +1,8 @@
 # Phone checks
 
-Six of these have run on a phone. The others need an account, a domain or a site key. Record the phone and the Android, WebView and Chrome versions with each result, failures included.
+Eight of these have run on a phone. The others need an account or a site key. Record the phone and the Android, WebView and Chrome versions with each result, failures included.
 
-Run B4, B11, B12 and B13 next, since they decide whether both modes work. B11 to B16 need a domain and a site key.
+Run B4, B13 and B14 next, since they decide whether both modes work. B13 needs a site key.
 
 | Check | Passes when | Phone |
 | --- | --- | --- |
@@ -16,8 +16,8 @@ Run B4, B11, B12 and B13 next, since they decide whether both modes work. B11 to
 | B8 | Both the CSP and `EgressGate` stop a request to another host | Pass |
 | B9 | A renderer crash shows a message, and a new engine keeps the question | Pass, new page after 0.7 s |
 | B10 | An answer goes on under a cover, and 30 seconds in the background ends cleanly | Not run |
-| B11 | The sheet opens at half height, and Compose above it takes touches | Not run |
-| B12 | Messages go both ways, also after a reload | Not run |
+| B11 | The sheet opens at half height, and Compose above it takes touches | Pass in Chrome, 55%. In Brave the height only |
+| B12 | Messages go both ways, also after a reload | Pass in Brave and Chrome, no tool was called |
 | B13 | A free answer arrives and a Kotlin tool runs once | Not run |
 | B14 | The wallet connects from the sheet and again without the home page | Not run |
 | B15 | The Kotlin card shows over the sheet, and a forged call writes nothing | Not run |
@@ -25,7 +25,7 @@ Run B4, B11, B12 and B13 next, since they decide whether both modes work. B11 to
 
 ## Phone
 
-realme 12 Pro 5G (RMX3842), arm64, Android 16 (API 36), WebView 159.0.8154.107, Chrome 159.0.8154.112, 2026-12-24, `:spike` debug build, over wireless debugging. The evidence is the same as in the emulator table, from the same script. B4, B5, B6 and B10 to B16 were not run.
+realme 12 Pro 5G (RMX3842), arm64, Android 16 (API 36), WebView 159.0.8154.107, Chrome 159.0.8154.112, 2026-12-24, `:spike` debug build, over wireless debugging. The evidence is the same as in the emulator table, from the same script. B4, B5, B6, B10 and B13 to B16 were not run.
 
 ### Browser sheet
 
@@ -86,8 +86,16 @@ To open it, run `adb shell am start -n wasl.spike/.SheetActivity`.
 | Tab engine | `ready`, `init` and `noWallet`, again after a reload. Back ends in `tab_closed` |
 | Hidden tab | The page answers after 5, 30 and 60 s hidden. It does not answer at 90 and 180 s |
 | Shown again | Opening the same address brings the tab back, reloads the page, and it answers |
+| Hidden with an open WebSocket | Same limit, whether the socket is quiet or sends every 5 s. The page closes the socket when it wakes |
+| Shown again with a new `#fragment` | No reload, also after 180 s. The page keeps its memory and its channel |
 
-The hidden tab had nothing running. A tab with an answer on its way was not measured. To run it again: `adb shell am start -n wasl.spike/.TabProbeActivity`, then read the `wasl-tab` log for 190 s.
+With a forged connected state, a question after 65 s hidden brought the tab back for 0.3 s, reached the page once, and returned to the app. With the answer held back, the page stopped at about 60 s and the chat said so.
+
+The WebSocket went to an echo server on the computer. The last message from the hidden page came 60 s after the tab was hidden. A slow `fetch` was not measured, because the page's CSP allows none of our own servers.
+
+On the realme 12 Pro 5G with Brave 1.101.68, the bridge page answered after 60 s hidden and not at 90 s, and came back without a reload. It reports `noWallet` with TensorPass installed, before any tap.
+
+To run it again: `adb shell am start -n wasl.spike/.TabProbeActivity`, then read the `wasl-tab` log for 190 s.
 
 ### Run the WebView checks again
 

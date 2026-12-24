@@ -15,7 +15,7 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | --- | --- |
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
-| `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The sheet has not talked to a hosted page yet |
+| `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The sheet and the hosted page exchange messages on a phone, without an account so far |
 | `:lgtm-core` | Challenges, grading, week plan, tools and demo script. Tested on the JVM |
 | `:lgtm` | Demo app: 5 challenges, week plan and a scripted talk. No account and no network. The real mode is not started |
 | Azma | On hold |
