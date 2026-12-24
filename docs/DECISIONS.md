@@ -110,5 +110,8 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **Only the wallet is offered.** An OpenRouter key would stay in the storage of a port that another app can take later. Use a hosted page for web accounts.
 - **`127.0.0.1`, not `localhost`.** A browser can also resolve `localhost` to `::1`, where another app could listen.
 - **The port is new each time the host starts.** Web storage belongs to the address with its port, and so does the binding the SDK makes with the wallet. On a fixed port, another app could listen while ours is closed and use both. The wallet asked for approval on the first connection from a phone. Whether it asks again for a new port is not known yet.
+- **`BrowserTabEngine.local` runs this page in a browser tab.** The address with the token goes to one named browser: the one you choose, or the user's default. If the default browser has no Custom Tabs, the engine reports `browser_missing`. It never picks another app, because any app can claim to offer tabs.
+- **A lost socket has 5 seconds to come back before the engine reports it.** A stopped page drops its socket when it wakes, and connects again about a second later. The question is sent once, after two answered pings in a row.
+- **An open approval card stops the silence check.** After the decision, a sleeping tab is shown again, and only then is the reply sent.
 - **The wallet shows `127.0.0.1`, not the app's name.** Your own domain is clearer to the user.
 - **No free answers or TensorPass plan without a site key,** the same as on a hosted page.
