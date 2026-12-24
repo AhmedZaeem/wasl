@@ -36,7 +36,7 @@
     <string name="wasl_account_needed">Connect an AI account to start.</string>
     <string name="wasl_sign_in_openrouter">Sign in with OpenRouter</string>
     <string name="wasl_sign_in_tensorpass">Sign in with TensorPass</string>
-    <string name="wasl_signing_in">Finish signing in in the browser.</string>
+    <string name="wasl_signing_in">Continue in your browser to sign in.</string>
     <string name="wasl_cancel">Cancel</string>
     <string name="wasl_connected">Connected to %1$s</string>
     <string name="wasl_model">Model: %1$s</string>
