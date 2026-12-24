@@ -12,6 +12,11 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 | The page sends data elsewhere | CSP and an egress list from `PagePolicy` | `PagePolicyTest`; `EgressGateTest`; both tried on an emulator |
 | The page navigates, opens windows or asks for permissions | `LockedWebViewClient` and the locked settings refuse | `LockedWebViewClientTest`, `LockedWebViewTest` |
 | The page starts a sign-in that returns elsewhere | The user must have asked, and the return address must be the callback | `WebViewAiEngineTest` |
+| A second tap lands on the next card | Each card ignores taps for its first half second, and the answer carries the card that was shown | `ApprovalSheetTest` |
+| An irreversible action is approved by mistake | A 1.5 second hold. TalkBack gets a named action instead | `ApprovalSheetTest` |
+| Another window covers the card | Touches are dropped while the sheet is covered | `ApprovalSheetTest` checks the setting. No overlay was tried |
+| A saved row is changed or moved | AES-256-GCM with the row's place as associated data. The row then reads as missing | `KeystoreSealedStoreTest`, `KeystoreOnDeviceTest` |
+| Provider text reaches the user as an error | Unknown codes show one general message | `WaslStringsTest` |
 | Someone changes the hosted page | Writes still need the Kotlin card | `SheetSessionTest` |
 
 ## Limits
@@ -20,6 +25,8 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 - A rooted phone is out of scope.
 - `EgressGate` does not see redirects or WebSockets. Only the CSP covers those.
 - Auth Tab and the Custom Tab fallback have unit tests only. Digital Asset Links have not been tried.
-- `SealedStore` on the Keystore does not exist yet.
+- `KeystoreSealedStore` has run only on an emulator, where the key was held in software. StrongBox and its fallback have unit tests only.
+- `KeystoreSealedStore` does not hide how many rows there are, and it cannot tell that a row was put back to an older version.
+- A covered sheet drops touches only when the window above covers the finger. Partly covered windows are not refused.
 - The sheet's message channel needs a verified domain and has not been tried.
 - No independent review has been done.

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wasl_failure_account_signed_out">Your account was signed out. Sign in again.</string>
+    <string name="wasl_failure_account_no_credit">Your account has no credit left.</string>
+    <string name="wasl_failure_account_limit">You reached your account\'s limit. Try again later.</string>
+    <string name="wasl_failure_provider_down">The AI service is down. Try again later.</string>
+    <string name="wasl_failure_provider_unreachable">Can\'t reach the AI service. Check your connection.</string>
+    <string name="wasl_failure_model_unavailable">This model isn\'t available now.</string>
+    <string name="wasl_failure_answer_interrupted">The answer was cut off.</string>
+    <string name="wasl_failure_guard_stopped">The answer was stopped because it looked unsafe.</string>
+    <string name="wasl_failure_site_not_connected">No account is connected. Sign in first.</string>
+    <string name="wasl_failure_conversation_too_long">This chat is too long. Start a new one.</string>
+    <string name="wasl_failure_stream_gap">Part of the answer was lost. Ask again.</string>
+    <string name="wasl_failure_engine_timeout">The chat took too long to start.</string>
+    <string name="wasl_failure_renderer_gone">The chat stopped working. Ask again.</string>
+    <string name="wasl_failure_webview_outdated">Update Android System WebView to use the chat.</string>
+    <string name="wasl_failure_sign_in_cancelled">Sign-in was cancelled.</string>
+    <string name="wasl_failure_sign_in_lost">Sign-in didn\'t finish. Try again.</string>
+    <string name="wasl_failure_sign_in_failed">Sign-in failed. Try again.</string>
+    <string name="wasl_failure_other">Something went wrong. Try again.</string>
+
+    <string name="wasl_you_said">You: %1$s</string>
+    <string name="wasl_ai_said">AI: %1$s</string>
+    <string name="wasl_answering">Answering…</string>
+    <string name="wasl_stop">Stop</string>
+    <string name="wasl_retry">Try again</string>
+
+    <string name="wasl_before">Before</string>
+    <string name="wasl_after">After</string>
+    <string name="wasl_approve">Approve</string>
+    <string name="wasl_hold_to_approve">Hold to approve</string>
+    <string name="wasl_decline">Decline</string>
+    <string name="wasl_irreversible">This can\'t be undone.</string>
+
+    <string name="wasl_account_loading">Starting…</string>
+    <string name="wasl_account_needed">Connect an AI account to start.</string>
+    <string name="wasl_sign_in_openrouter">Sign in with OpenRouter</string>
+    <string name="wasl_sign_in_tensorpass">Sign in with TensorPass</string>
+    <string name="wasl_signing_in">Continue in your browser to sign in.</string>
+    <string name="wasl_cancel">Cancel</string>
+    <string name="wasl_connected">Connected to %1$s</string>
+    <string name="wasl_model">Model: %1$s</string>
+    <string name="wasl_sign_out">Sign out</string>
+    <string name="wasl_key_left">Your OpenRouter key still works after sign-out.</string>
+    <string name="wasl_delete_key">Delete it on OpenRouter</string>
+</resources>

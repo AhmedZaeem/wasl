@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask">ما المصاريف التي أضفتها اليوم؟</string>
+    <string name="ask_edit">الغداء كان 45 وليس 35.</string>
+    <string name="ask_delete">احذف مصروف التاكسي.</string>
+    <string name="say_list">أضفت مصروفين اليوم: غداء بقيمة 35 وتاكسي بقيمة 20. التفاصيل على https://example.com ويبقى العنوان نصًا عاديًا.</string>
+    <string name="say_edit">أستطيع تغيير الغداء إلى 45.</string>
+    <string name="say_done">تم.</string>
+    <string name="say_kept">حسنًا، تركته كما هو.</string>
+    <string name="say_delete">هذا يحذف المصروف نهائيًا.</string>
+    <string name="card_edit">تعديل مصروف</string>
+    <string name="card_delete">حذف مصروف</string>
+    <string name="amount">المبلغ</string>
+    <string name="note">ملاحظة</string>
+    <string name="note_before">غداء</string>
+    <string name="note_after">غداء مع الفريق</string>
+    <string name="expense">المصروف</string>
+    <string name="expense_value">تاكسي، 20</string>
+    <string name="next">اسأل</string>
+    <string name="tool_running">جارٍ العمل…</string>
+    <string name="tool_done">انتهى</string>
+    <string name="tool_not_run">لم يُنفَّذ</string>
+    <string name="account">الحساب</string>
+    <string name="chat">المحادثة</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wasl_failure_account_signed_out">انتهت جلسة حسابك. سجّل الدخول من جديد.</string>
+    <string name="wasl_failure_account_no_credit">نفد رصيد حسابك.</string>
+    <string name="wasl_failure_account_limit">وصلت إلى حد حسابك. حاول لاحقًا.</string>
+    <string name="wasl_failure_provider_down">خدمة الذكاء الاصطناعي متوقفة. حاول لاحقًا.</string>
+    <string name="wasl_failure_provider_unreachable">تعذّر الوصول إلى خدمة الذكاء الاصطناعي. تحقق من اتصالك.</string>
+    <string name="wasl_failure_model_unavailable">هذا النموذج غير متاح الآن.</string>
+    <string name="wasl_failure_answer_interrupted">انقطعت الإجابة.</string>
+    <string name="wasl_failure_guard_stopped">أُوقفت الإجابة لأنها بدت غير آمنة.</string>
+    <string name="wasl_failure_site_not_connected">لا يوجد حساب متصل. سجّل الدخول أولًا.</string>
+    <string name="wasl_failure_conversation_too_long">هذه المحادثة طويلة جدًا. ابدأ محادثة جديدة.</string>
+    <string name="wasl_failure_stream_gap">ضاع جزء من الإجابة. اسأل مرة أخرى.</string>
+    <string name="wasl_failure_engine_timeout">استغرق بدء المحادثة وقتًا طويلًا.</string>
+    <string name="wasl_failure_renderer_gone">توقفت المحادثة عن العمل. اسأل مرة أخرى.</string>
+    <string name="wasl_failure_webview_outdated">حدّث Android System WebView لاستخدام المحادثة.</string>
+    <string name="wasl_failure_sign_in_cancelled">أُلغي تسجيل الدخول.</string>
+    <string name="wasl_failure_sign_in_lost">لم يكتمل تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="wasl_failure_sign_in_failed">فشل تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="wasl_failure_other">حدث خطأ. حاول مرة أخرى.</string>
+
+    <string name="wasl_you_said">أنت: %1$s</string>
+    <string name="wasl_ai_said">الذكاء الاصطناعي: %1$s</string>
+    <string name="wasl_answering">جارٍ الرد…</string>
+    <string name="wasl_stop">إيقاف</string>
+    <string name="wasl_retry">حاول مرة أخرى</string>
+
+    <string name="wasl_before">قبل</string>
+    <string name="wasl_after">بعد</string>
+    <string name="wasl_approve">موافقة</string>
+    <string name="wasl_hold_to_approve">اضغط مطولًا للموافقة</string>
+    <string name="wasl_decline">رفض</string>
+    <string name="wasl_irreversible">لا يمكن التراجع عن هذا.</string>
+
+    <string name="wasl_account_loading">جارٍ البدء…</string>
+    <string name="wasl_account_needed">اربط حساب ذكاء اصطناعي للبدء.</string>
+    <string name="wasl_sign_in_openrouter">تسجيل الدخول عبر OpenRouter</string>
+    <string name="wasl_sign_in_tensorpass">تسجيل الدخول عبر TensorPass</string>
+    <string name="wasl_signing_in">أكمل تسجيل الدخول في المتصفح.</string>
+    <string name="wasl_cancel">إلغاء</string>
+    <string name="wasl_connected">متصل بـ %1$s</string>
+    <string name="wasl_model">النموذج: %1$s</string>
+    <string name="wasl_sign_out">تسجيل الخروج</string>
+    <string name="wasl_key_left">يبقى مفتاح OpenRouter صالحًا بعد تسجيل الخروج.</string>
+    <string name="wasl_delete_key">احذفه من OpenRouter</string>
+</resources>
