@@ -1,16 +1,36 @@
 package wasl.android
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import wasl.core.BridgeEngine
 import wasl.core.Decoded
 import wasl.core.EngineConfig
+import wasl.core.EngineState
 import wasl.core.PageTransport
 import wasl.core.ToolHost
+import wasl.core.TurnEvent
+import wasl.core.TurnRequest
+
+internal interface TabApp {
+    val isInFront: StateFlow<Boolean>
+
+    fun showTab(): Boolean
+
+    fun showApp()
+}
 
 internal class TabChannel(
     private val origin: String,
@@ -18,14 +38,15 @@ internal class TabChannel(
     tools: ToolHost,
     private val browser: SheetBrowser,
     private val scope: CoroutineScope,
-    now: () -> Long,
+    private val now: () -> Long,
     onRejected: (Decoded.Rejected) -> Unit,
+    private val app: TabApp,
 ) : SheetEvents {
     private val transport = object : PageTransport {
         override fun load() = Unit
 
         override fun post(message: String) {
-            if (browser.post(message)) return
+            if (browser.post(message) || isWaking) return
             scope.launch {
                 yield()
                 lost("channel_lost")
@@ -37,9 +58,34 @@ internal class TabChannel(
     private var isLinked: Boolean? = null
     private var isLoaded = false
     private var isAsked = false
+    private var isAsking = false
+    private var isWaking = false
+    private var isSilent = false
+    private var hiddenAt = 0L
 
     val engine = BridgeEngine(config, tools, scope, transport, now, onRejected = onRejected, restarts = false)
     val isVisible: StateFlow<Boolean> = visible.asStateFlow()
+
+    fun ask(request: TurnRequest): Flow<TurnEvent> = flow {
+        if (isAsking) {
+            emit(TurnEvent.Failed("busy", "Another answer is still running"))
+            return@flow
+        }
+        isAsking = true
+        val watch = scope.launch(start = CoroutineStart.LAZY) { watchPage() }
+        try {
+            val failure = if (engine.state.value is EngineState.Ready) wake() else null
+            if (failure != null) {
+                emit(TurnEvent.Failed(failure, "The page does not answer"))
+            } else {
+                watch.start()
+                emitAll(engine.ask(request))
+            }
+        } finally {
+            watch.cancel()
+            isAsking = false
+        }
+    }
 
     fun open() {
         isOpen = true
@@ -75,8 +121,14 @@ internal class TabChannel(
                 isLoaded = false
                 lost("page_failed")
             }
-            SheetEvent.SHOWN -> visible.value = true
-            SheetEvent.HIDDEN -> visible.value = false
+            SheetEvent.SHOWN -> {
+                isSilent = false
+                visible.value = true
+            }
+            SheetEvent.HIDDEN -> {
+                if (visible.value) hiddenAt = now()
+                visible.value = false
+            }
         }
     }
 
@@ -94,6 +146,46 @@ internal class TabChannel(
 
     override fun refused() = lost("browser_missing")
 
+    private suspend fun wake(): String? {
+        if (visible.value || isAwake()) return null
+        isWaking = true
+        try {
+            if (!app.showTab()) return SILENT
+            var failure: String? = SILENT
+            withTimeoutOrNull(WAKE_MS) { failure = firstAnswer() }
+            return failure
+        } finally {
+            isWaking = false
+            if (visible.value) app.showApp()
+        }
+    }
+
+    private suspend fun isAwake(): Boolean =
+        !isSilent && now() - hiddenAt < LONG_HIDE_MS && engine.pageAnswers(QUICK_PING_MS)
+
+    private suspend fun firstAnswer(): String? {
+        while (true) {
+            val state = engine.state.value
+            if (state is EngineState.Broken) return state.message
+            if (visible.value && state !is EngineState.Loading && engine.pageAnswers(QUICK_PING_MS)) return null
+            delay(RETRY_MS)
+        }
+    }
+
+    private suspend fun watchPage() {
+        combine(visible, app.isInFront) { isVisible, isInFront -> !isVisible && isInFront }
+            .distinctUntilChanged()
+            .collectLatest { isJudged ->
+                while (isJudged) {
+                    delay(PING_EVERY_MS)
+                    if (!engine.pageAnswers(PING_MS)) {
+                        isSilent = true
+                        engine.stopTurn(SILENT, "The page does not answer")
+                    }
+                }
+            }
+    }
+
     private fun connect() {
         if (isLinked != true || !isLoaded || isAsked) return
         isAsked = true
@@ -103,5 +195,15 @@ internal class TabChannel(
     private fun lost(code: String) {
         isAsked = false
         engine.pageGone(code)
+    }
+
+    private companion object {
+        const val SILENT = "page_silent"
+        const val LONG_HIDE_MS = 50_000L
+        const val QUICK_PING_MS = 2_000L
+        const val RETRY_MS = 200L
+        const val WAKE_MS = 20_000L
+        const val PING_EVERY_MS = 10_000L
+        const val PING_MS = 10_000L
     }
 }

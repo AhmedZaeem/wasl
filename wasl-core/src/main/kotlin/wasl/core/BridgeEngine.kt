@@ -2,6 +2,7 @@ package wasl.core
 
 import java.security.SecureRandom
 import java.util.Base64
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 
 public data class EngineConfig(
@@ -62,6 +64,8 @@ public class BridgeEngine(
     private var deadline: Job? = null
     private var turn: Turn? = null
     private var signInFailure: String? = null
+    private var pings = 0L
+    private var ping: Pair<Long, CompletableDeferred<Unit>>? = null
 
     override val state: StateFlow<EngineState> = current.asStateFlow()
 
@@ -108,6 +112,21 @@ public class BridgeEngine(
     public fun signInEnded(failure: String) {
         signInFailure = failure
         post { HostMessage.CancelSignIn(it) }
+    }
+
+    public suspend fun pageAnswers(withinMs: Long): Boolean {
+        val page = epoch ?: return false
+        val id = ++pings
+        val answer = CompletableDeferred<Unit>()
+        ping = id to answer
+        transport.post(Protocol.encode(HostMessage.Ping(page, id)))
+        return withTimeoutOrNull(withinMs) { answer.await() } != null
+    }
+
+    public fun stopTurn(code: String, message: String) {
+        val open = turn ?: return
+        post { HostMessage.Stop(it, open.id) }
+        failTurn(code, message)
     }
 
     override fun ask(request: TurnRequest): Flow<TurnEvent> = flow {
@@ -179,6 +198,7 @@ public class BridgeEngine(
                 run(message.id, ToolCall(message.turnId, message.callId, message.name, message.args))
             is PageMessage.Cancel -> turn?.jobs?.remove(message.id)?.cancel()
             is PageMessage.Done -> onTurn(message.turnId) { finish(it, message) }
+            is PageMessage.Pong -> ping?.takeIf { it.first == message.id }?.second?.complete(Unit)
             is PageMessage.Failed -> onTurn(message.turnId) {
                 it.events.trySend(TurnEvent.Failed(message.code, message.message))
                 end(it)
@@ -202,20 +222,15 @@ public class BridgeEngine(
     }
 
     private fun add(turn: Turn, delta: PageMessage.Delta) {
-        if (delta.seq != turn.nextSeq) return failForGap(turn)
+        if (delta.seq != turn.nextSeq) return stopTurn("stream_gap", "A piece of the answer was lost")
         turn.nextSeq++
         turn.events.trySend(TurnEvent.Text(delta.text))
     }
 
     private fun finish(turn: Turn, done: PageMessage.Done) {
-        if (done.lastSeq != turn.nextSeq - 1) return failForGap(turn)
+        if (done.lastSeq != turn.nextSeq - 1) return stopTurn("stream_gap", "A piece of the answer was lost")
         turn.events.trySend(TurnEvent.Done(done.added))
         end(turn)
-    }
-
-    private fun failForGap(turn: Turn) {
-        post { HostMessage.Stop(it, turn.id) }
-        failTurn("stream_gap", "A piece of the answer was lost")
     }
 
     private fun approve(id: Long, call: ToolCall) {
