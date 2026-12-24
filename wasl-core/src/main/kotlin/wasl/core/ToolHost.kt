@@ -2,6 +2,7 @@ package wasl.core
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 
 public object ToolErrors {
@@ -11,6 +12,11 @@ public object ToolErrors {
         ToolResult.Error("declined", "The user declined this action, so it did not run.")
     public val toolFailed: ToolResult.Error =
         ToolResult.Error("tool_failed", "The tool failed and its outcome is unknown.")
+
+    public val toolTimeout: ToolResult.Error =
+        ToolResult.Error("tool_timeout", "The tool took too long and its outcome is unknown.")
+    public val resultTooLarge: ToolResult.Error =
+        ToolResult.Error("result_too_large", "The tool ran, but its result is too large to read.")
 
     public fun unknownTool(name: String): ToolResult.Error =
         ToolResult.Error("unknown_tool", "There is no tool named $name.")
@@ -99,4 +105,9 @@ public class ToolHost(
 }
 
 public suspend fun ToolHost.callWithCard(call: ToolCall): ToolResult =
-    if (needsAuthorization(call) && !authorize(call)) ToolErrors.declined else call(call)
+    if (needsAuthorization(call) && !authorize(call)) ToolErrors.declined else callInTime(call)
+
+internal suspend fun ToolHost.callInTime(call: ToolCall): ToolResult =
+    withTimeoutOrNull(TOOL_TIMEOUT_MS) { call(call) } ?: ToolErrors.toolTimeout
+
+private const val TOOL_TIMEOUT_MS = 30_000L
