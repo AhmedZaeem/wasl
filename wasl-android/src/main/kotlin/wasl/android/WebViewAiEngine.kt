@@ -1,5 +1,6 @@
 package wasl.android
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -8,8 +9,8 @@ import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.annotation.MainThread
+import androidx.core.net.toUri
 import androidx.webkit.JavaScriptReplyProxy
-import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,9 +57,7 @@ public class WebViewAiEngine internal constructor(
         onRejected = onRejected,
         now = SystemClock::elapsedRealtime,
         isSupported = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER),
-        attach = { view, gate ->
-            WebViewCompat.addWebMessageListener(view, BridgeGate.NAME, setOf(config.origin), gate)
-        },
+        attach = { view, gate -> gate.attachTo(view) },
     )
 
     private val app = context.applicationContext
@@ -77,6 +76,7 @@ public class WebViewAiEngine internal constructor(
             open(config.callback)
         }
 
+        @SuppressLint("RequiresFeature")
         override fun post(message: String) {
             reply?.postMessage(message)
         }
@@ -174,7 +174,7 @@ public class WebViewAiEngine internal constructor(
     private fun openIfAsked(address: String) {
         if (!isSignInAsked) return
         isSignInAsked = false
-        val url = Uri.parse(address)
+        val url = address.toUri()
         val opener = openSignIn
         if (opener != null && returnsHere(url)) opener(url) else signIns.lost()
     }

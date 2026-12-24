@@ -1,5 +1,6 @@
 package wasl.android
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
@@ -13,6 +14,9 @@ internal class BridgeGate(
     private val onText: (String, JavaScriptReplyProxy) -> Unit,
     private val onRejected: (Decoded.Rejected) -> Unit,
 ) : WebViewCompat.WebMessageListener {
+    @SuppressLint("RequiresFeature")
+    fun attachTo(view: WebView) = WebViewCompat.addWebMessageListener(view, NAME, setOf(origin), this)
+
     override fun onPostMessage(
         view: WebView,
         message: WebMessageCompat,
@@ -37,7 +41,7 @@ internal class BridgeGate(
             message.arrayBuffer.size
         }
 
-    companion object {
+    private companion object {
         const val NAME = "waslHost"
     }
 }
