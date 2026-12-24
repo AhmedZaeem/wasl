@@ -99,4 +99,11 @@ public sealed interface PageMessage {
         val code: String,
         val message: String,
     ) : PageMessage
+
+    @Serializable
+    @SerialName("pong")
+    public data class Pong(
+        override val epoch: String,
+        val id: Long,
+    ) : PageMessage
 }

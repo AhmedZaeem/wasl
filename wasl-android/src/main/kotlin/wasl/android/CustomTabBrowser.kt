@@ -70,6 +70,11 @@ internal class CustomTabBrowser(
         return CustomTabsClient.bindCustomTabsService(context, browser, next)
     }
 
+    fun again(): Intent? {
+        val opened = session ?: return null
+        return connection?.let { intentFor(it.browser, opened) }
+    }
+
     override fun requestChannel(): Boolean =
         session?.requestPostMessageChannel(origin, origin, Bundle()) ?: false
 
@@ -83,7 +88,7 @@ internal class CustomTabBrowser(
     }
 
     private inner class Connection(
-        private val browser: String,
+        val browser: String,
         private val events: SheetEvents,
     ) : CustomTabsServiceConnection() {
         private var isOpened = false

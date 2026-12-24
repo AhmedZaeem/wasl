@@ -52,6 +52,7 @@ public object Protocol {
         "cancel" to 1 * KB,
         "done" to MAX_PAGE_BYTES,
         "failed" to 4 * KB,
+        "pong" to 1 * KB,
     )
 
     public fun decode(raw: String, epoch: String?): Decoded {
@@ -91,6 +92,7 @@ public object Protocol {
         is HostMessage.SignIn,
         is HostMessage.CancelSignIn,
         is HostMessage.SignOut,
+        is HostMessage.Ping,
         -> 1 * KB
     }
 

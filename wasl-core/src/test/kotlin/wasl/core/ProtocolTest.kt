@@ -154,6 +154,7 @@ class ProtocolTest {
             "signIn" to HostMessage.SignIn("e1", "openrouter"),
             "cancelSignIn" to HostMessage.CancelSignIn("e1"),
             "signOut" to HostMessage.SignOut("e1"),
+            "ping" to HostMessage.Ping("e1", 7),
         )
 
         for ((type, message) in messages) {

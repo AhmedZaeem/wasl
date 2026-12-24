@@ -506,4 +506,44 @@ class BridgeEngineTest {
         assertEquals(EngineState.Broken("tab_closed"), bridge.engine.state.value)
         assertEquals(1, bridge.page.loads)
     }
+
+    @Test
+    fun a_ping_is_true_only_for_its_own_pong() = runTest {
+        val bridge = Bridge(this)
+        bridge.connect()
+        val answers = mutableListOf<Boolean>()
+
+        backgroundScope.launch { answers += bridge.engine.pageAnswers(2_000) }
+        runCurrent()
+        val id = bridge.page.last("ping")["id"]?.jsonPrimitive?.content?.toLong() ?: -1
+        bridge.send(PageMessage.Pong(bridge.epoch, id + 1))
+        assertEquals(emptyList(), answers)
+
+        bridge.send(PageMessage.Pong(bridge.epoch, id))
+        assertEquals(listOf(true), answers)
+    }
+
+    @Test
+    fun a_silent_page_and_a_missing_page_do_not_answer_a_ping() = runTest {
+        val bridge = Bridge(this)
+        assertEquals(false, bridge.engine.pageAnswers(2_000))
+        assertEquals(0, bridge.page.count("ping"))
+
+        bridge.connect()
+        assertEquals(false, bridge.engine.pageAnswers(2_000))
+    }
+
+    @Test
+    fun stopping_a_turn_tells_the_page_and_keeps_the_account() = runTest {
+        val bridge = Bridge(this)
+        bridge.connect()
+        bridge.ask()
+
+        bridge.engine.stopTurn("page_silent", "The page does not answer")
+        runCurrent()
+
+        assertEquals(1, bridge.page.count("stop"))
+        assertEquals("page_silent", assertIs<TurnEvent.Failed>(bridge.events.single()).code)
+        assertIs<EngineState.Ready>(bridge.engine.state.value)
+    }
 }
