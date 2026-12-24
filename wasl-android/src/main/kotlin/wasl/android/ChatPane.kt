@@ -53,6 +53,7 @@ public fun ChatPane(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     assistantContent: @Composable (String) -> Unit = { AssistantText(it) },
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val ui by controller.ui.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
@@ -74,6 +75,7 @@ public fun ChatPane(
             ui.failure?.let { failure ->
                 item(key = "failure") { Failure(failure.code, onRetry) }
             }
+            footer?.let { item(key = "footer") { it() } }
             item(key = "end") { Spacer(Modifier.height(1.dp)) }
         }
         if (ui.isAnswering) Answering(controller::stop)

@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -29,7 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import wasl.android.ChatPane
 
 private const val SHORTEST = 240
-private const val SHORTEST_WITH_CARD = 420
+private const val SHORTEST_TYPING = 130
 
 @Composable
 internal fun TalkPane(
@@ -43,16 +45,24 @@ internal fun TalkPane(
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
     onSaveAnswer: ((String) -> Unit)? = null,
+    note: (@Composable () -> Unit)? = null,
 ) {
     val isOn = connection is Connection.On
-    val content = @Composable { size: Modifier ->
-        Column(size) {
-            ConnectCard(connection, hasWallet, onConnect, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            Chat(talk, offers, message, onMessage, isOn, onOpen, onSaveAnswer, Modifier.weight(1f))
+    val isTyping = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val footer = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            note?.invoke()
+            ConnectCard(connection, hasWallet, onConnect)
         }
     }
     BoxWithConstraints(modifier) {
-        val shortest = ((if (isOn) SHORTEST else SHORTEST_WITH_CARD) * LocalDensity.current.fontScale).dp
+        val scale = LocalDensity.current.fontScale
+        val hasRoom = maxHeight >= (SHORTEST * scale).dp
+        val shownOffers = if (isOn && (hasRoom || !isTyping)) offers else emptyList()
+        val shortest = ((if (isTyping) SHORTEST_TYPING else SHORTEST) * scale).dp
+        val content = @Composable { size: Modifier ->
+            Chat(talk, shownOffers, message, onMessage, isOn, onOpen, onSaveAnswer, footer, size)
+        }
         if (maxHeight < shortest) {
             Box(Modifier.verticalScroll(rememberScrollState())) { content(Modifier.height(shortest)) }
         } else {
@@ -70,6 +80,7 @@ private fun Chat(
     isOn: Boolean,
     onOpen: (String) -> Unit,
     onSaveAnswer: ((String) -> Unit)?,
+    footer: @Composable () -> Unit,
     modifier: Modifier,
 ) {
     val chat by talk.session.chat.ui.collectAsStateWithLifecycle()
@@ -78,9 +89,9 @@ private fun Chat(
         controller = talk.session.chat,
         toolContent = { call, result -> ToolCard(call, result, onOpen) },
         composer = {
-            Offers(offers, isEnabled = isOn && !chat.isAnswering, onPick = talk.session::send)
+            if (offers.isNotEmpty()) Offers(offers, isEnabled = !chat.isAnswering, onPick = talk.session::send)
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -108,6 +119,7 @@ private fun Chat(
         modifier = modifier,
         onRetry = if (isOn) talk.session::retry else null,
         assistantContent = { AnswerText(it) },
+        footer = footer,
     )
 }
 

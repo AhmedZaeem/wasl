@@ -81,7 +81,7 @@ A daily code challenge. The app shows a short piece of code, you tap the lines w
 - **Coach:** a chat that knows your results. It can change your week, also with your approval.
 - **My code:** paste your own code. The review puts its notes on the lines.
 
-<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with lines 7 and 8 picked and the Check button ready"> <img src="docs/images/lgtm-approval-ar-dark.png" width="270" alt="An Arabic card asking to approve a change to the week plan, in the dark theme">
+<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with two lines picked"> <img src="docs/images/lgtm-coach-ar-dark.png" width="270" alt="The coach in Arabic, in the dark theme"> <img src="docs/images/lgtm-today-en.png" width="270" alt="Today's challenge and the week plan">
 
 The challenges, hints and scores work offline. The talk, the coach and the review need the TensorPass app. LGTM opens its page there and you approve it once for each start of the app. It asks for the model `openrouter/free`.
 

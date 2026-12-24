@@ -318,7 +318,7 @@ class LgtmAppTest {
         tapTab(Tab.COACH)
         waitForText("Practise sql today.")
 
-        tap("Clear the chat")
+        rule.onNodeWithContentDescription("Clear the chat").performClick()
         tap("Delete")
         waitFor { progress.coach.isEmpty() }
         rule.onNodeWithText("Practise sql today.").assertDoesNotExist()
@@ -400,7 +400,7 @@ class LgtmAppTest {
         rule.onNodeWithText("Connect TensorPass").assertIsDisplayed()
         write("hello")
         rule.onNodeWithText("Send").assertIsNotEnabled()
-        rule.onNodeWithText("Give me a hint").assertIsNotEnabled()
+        rule.onNodeWithText("Give me a hint").assertDoesNotExist()
     }
 
     @Test
@@ -549,6 +549,7 @@ class LgtmAppTest {
         waitFor { state("offline-comments").answer == "I save it in Room first" }
 
         assertTrue(link.asked.isEmpty())
+        rule.onNodeWithText("I save it in Room first").assertIsDisplayed()
         tap("Brief")
         rule.onNodeWithText("I save it in Room first").performScrollTo().assertIsDisplayed()
     }
@@ -622,6 +623,18 @@ class LgtmAppTest {
 
         rule.onNodeWithTag("wasl_chat").assertHeightIsAtLeast(160.dp)
         rule.onNodeWithText("Send").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h411dp-land")
+    fun `the coach shows its message field in landscape`() {
+        start()
+        tapTab(Tab.COACH)
+        waitFor { model?.coach != null }
+
+        rule.onNodeWithText("Connect TensorPass").assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).assertIsDisplayed()
+        rule.onNodeWithText("Send").assertIsDisplayed()
     }
 
     @Test

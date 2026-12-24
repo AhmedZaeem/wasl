@@ -47,6 +47,11 @@ internal fun ChallengeScreen(model: LgtmViewModel, place: Place.Task, progress: 
                 onOpen = model::openChallenge,
                 modifier = modifier,
                 onSaveAnswer = if (isDesign && !state.isFinished) model::saveAnswer else null,
+                note = if (isDesign && connection !is Connection.On && state.answer.isNotEmpty()) {
+                    { Written(state.answer) }
+                } else {
+                    null
+                },
             )
         },
     ) { onTalk ->
