@@ -79,6 +79,8 @@ public class TabProbeActivity : ComponentActivity() {
 
     private suspend fun measure() {
         ping("shown")
+        delay(intent.getIntExtra("wait", 0) * MS)
+        log("hiding")
         startActivity(
             Intent(this, javaClass)
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -88,7 +90,8 @@ public class TabProbeActivity : ComponentActivity() {
             delay(hiddenAt + seconds * MS - SystemClock.elapsedRealtime())
             ping("hidden $seconds s")
         }
-        session?.let { startActivity(tab(it).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
+        val part = intent.getStringExtra("part")
+        session?.let { startActivity(tab(it, part).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
         delay(SHOW_MS)
         ping("shown again")
         log("end")
@@ -103,9 +106,9 @@ public class TabProbeActivity : ComponentActivity() {
         log("ping $name: sent $sent, answered $came after ${SystemClock.elapsedRealtime() - start} ms")
     }
 
-    private fun tab(session: CustomTabsSession): Intent = CustomTabsIntent.Builder(session).build().intent
+    private fun tab(session: CustomTabsSession, part: String? = null): Intent = CustomTabsIntent.Builder(session).build().intent
         .setPackage(browser)
-        .setData("$origin/bridge/index.html".toUri())
+        .setData("$origin/bridge/index.html${part?.let { "#$it" }.orEmpty()}".toUri())
 
     private fun log(text: String) {
         Log.i("wasl-tab", text)

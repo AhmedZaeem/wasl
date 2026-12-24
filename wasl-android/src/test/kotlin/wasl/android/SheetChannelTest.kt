@@ -459,4 +459,14 @@ class SheetChannelTest {
         assertEquals(false, first == sheet.epoch)
         assertEquals(2, sheet.browser.posted.count { it.text("type") == "init" })
     }
+
+    @Test
+    fun an_origin_with_a_closing_slash_is_the_same_site() = runTest {
+        val sheet = Sheet(this)
+        sheet.ready()
+
+        sheet.send("""{"v":1,"type":"state","epoch":"${sheet.epoch}","status":"noWallet"}""", from = "$ORIGIN/")
+
+        assertEquals(SheetState.Open(null, null), sheet.state)
+    }
 }

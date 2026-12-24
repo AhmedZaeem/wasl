@@ -23,6 +23,7 @@
     <string name="wasl_failure_channel_lost">The chat lost its link to the app. Close it and open it again.</string>
     <string name="wasl_failure_page_failed">The chat page didn\'t load. Check your connection.</string>
     <string name="wasl_failure_tab_closed">The browser tab was closed. Open it again to chat.</string>
+    <string name="wasl_failure_page_silent">The browser paused the chat page. Ask again.</string>
     <string name="wasl_failure_other">Something went wrong. Try again.</string>
 
     <string name="wasl_you_said">You: %1$s</string>
