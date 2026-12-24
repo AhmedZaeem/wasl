@@ -31,3 +31,15 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`sendBeacon` counts as a request.** With a site key, the SDK announces the site to `plan.tensorpass.app`. The CSP allows that host.
 - **The return page has no script.** It sits on the callback path for browsers without Auth Tab and never reads the code in its address.
 - **`engine.js` is 187 KB, 64 KB with gzip**, at SDK 0.1.26.
+
+## Android
+
+- **Compile SDK 37.1**, because Compose 1.13.1 asks for it. `android.builder.sdkDownload=false` keeps Gradle from installing SDK packages.
+- **`bundleWebEngine` builds the page into generated assets.** It needs `npm ci --ignore-scripts` in `web` first and says so.
+- **`PinnedAssets` answers the whole origin.** A path with no file is a 404 and never reaches the network.
+- **A sign-in opens only after `signIn`**, and only when its return address is the callback. Otherwise a hijacked page could send the user's approval to another site.
+- **The pending sign-in lives in the engine, not the activity.** It survives a rotation if the app keeps the engine. After process death the answer is `sign_in_lost`.
+- **The Custom Tab fallback needs an App Link in the app**, for the callback address, on the activity that owns `SignInFlow`. Coming back without it counts as `sign_in_cancelled`.
+- **`WEB_MESSAGE_LISTENER` is checked once**, when the engine is created. No WebView is made without it, so lint's `RequiresFeature` is suppressed at the two calls.
+- **A dead or hostile page loses its WebView** and is destroyed after the callback that reported it.
+- **The library manifest sets the backup rules and refuses cleartext.** An app with its own rules gets a merge error and has to add these excludes to them.
