@@ -35,6 +35,26 @@ class ReviewDeskTest {
     }
 
     @Test
+    fun giving_up_opens_the_answer_for_no_points() = runTest {
+        val issue = desk.openAnswer(review)
+
+        assertEquals(review.issue, issue)
+        assertTrue(store.read().stateOf("a").gaveUp)
+        assertTrue(store.read().stateOf("a").isRevealed)
+        assertEquals(listOf(0), store.read().results.map { it.score })
+    }
+
+    @Test
+    fun the_answer_of_a_solved_challenge_keeps_its_score() = runTest {
+        desk.pick(review, 3..3, "the catch")
+
+        desk.openAnswer(review)
+
+        assertFalse(store.read().stateOf("a").gaveUp)
+        assertEquals(listOf(100), store.read().results.map { it.score })
+    }
+
+    @Test
     fun a_design_is_scored_by_its_marked_points() = runTest {
         desk.answer(DESIGN, "I save every comment first.")
         desk.mark(DESIGN, "outbox", "save every comment")

@@ -136,7 +136,7 @@ private fun planChange(plan: WeekPlan?, pack: ChallengePack, language: Language,
                 put("level", other.level)
             }
         }
-        put("reason", language.pick("More ${other.skill} this week", "${other.skill} أكتر هالأسبوع"))
+        put("reason", language.pick("More ${other.skill} this week", "زيادة ${other.skill} هالأسبوع"))
     }
     return DemoTurn(
         language.pick("Put ${other.skill} in my next day", "حط ${other.skill} باليوم الجاي"),

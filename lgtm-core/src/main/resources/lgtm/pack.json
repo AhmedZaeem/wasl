@@ -149,7 +149,10 @@
       "en": "Comments that work offline",
       "ar": "تعليقات بتشتغل بدون نت"
     },
-    "code": "An app lets people comment on photos.\nMany of them ride the metro and lose the network for minutes.\nA comment must never be lost and never appear twice.\nDescribe how you would send comments.",
+    "brief": {
+      "en": "An app lets people comment on photos.\nMany of them ride the metro and lose the network for minutes.\nA comment must never be lost and never appear twice.\nDescribe how you would send comments.",
+      "ar": "تطبيق بيخلّي الناس تعلّق على الصور.\nكتير منهم بيركبوا المترو وبينقطع عنهم النت لدقايق.\nالتعليق لازم ما يضيع أبدًا وما يطلع مرتين أبدًا.\nاحكيلنا كيف بتبعت التعليقات."
+    },
     "rubric": [
       {
         "id": "saved_first",

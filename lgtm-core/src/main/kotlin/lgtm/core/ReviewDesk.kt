@@ -38,6 +38,11 @@ public class ReviewDesk(
         change(challenge) { if (it.isFinished) it else it.copy(gaveUp = true) }
     }
 
+    public suspend fun openAnswer(challenge: Challenge): KnownIssue {
+        giveUp(challenge)
+        return reveal(challenge)
+    }
+
     public suspend fun finish(challenge: Challenge) {
         store.update { progress ->
             val state = progress.stateOf(challenge.id)
