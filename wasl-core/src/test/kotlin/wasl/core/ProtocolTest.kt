@@ -198,4 +198,17 @@ class ProtocolTest {
         }
         assertTrue(Protocol.encode(HostMessage.Reply("e1", 1, ok = true, value = JsonPrimitive("a"))).isNotEmpty())
     }
+
+    @Test
+    fun decodes_what_the_built_page_sent_in_a_browser() {
+        val lines = checkNotNull(javaClass.getResource("/page-messages.jsonl")).readText().trim().lines()
+
+        val messages = lines.map { assertIs<Decoded.Ok>(Protocol.decode(it, "e1"), it).message }
+
+        assertIs<PageMessage.Ready>(messages.first())
+        val done = assertIs<PageMessage.Done>(messages.last())
+        assertEquals(3, done.added.size)
+        assertEquals(1, messages.count { it is PageMessage.ApprovalAsk })
+        assertEquals(1, messages.count { it is PageMessage.ToolRequest })
+    }
 }

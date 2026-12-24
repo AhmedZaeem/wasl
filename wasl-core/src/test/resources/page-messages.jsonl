@@ -1,0 +1,9 @@
+{"v":1,"type":"ready","sdk":"0.1.26","webview":"unknown"}
+{"v":1,"type":"state","epoch":"e1","status":"checking"}
+{"v":1,"type":"state","epoch":"e1","status":"connected","provider":"OpenRouter","model":"openai/test","account":"openrouter"}
+{"v":1,"type":"state","epoch":"e1","status":"connected","provider":"OpenRouter","model":"openai/test","account":"openrouter"}
+{"v":1,"type":"approvalAsk","epoch":"e1","id":1,"turnId":"t1","callId":"c1","name":"commit","args":{"n":1}}
+{"v":1,"type":"toolStarted","epoch":"e1","turnId":"t1","callId":"c1","name":"commit","args":{"n":1}}
+{"v":1,"type":"toolCall","epoch":"e1","id":2,"turnId":"t1","callId":"c1","name":"commit","args":{"n":1}}
+{"v":1,"type":"delta","epoch":"e1","turnId":"t1","seq":0,"text":"انتهت الأزمة"}
+{"v":1,"type":"done","epoch":"e1","turnId":"t1","lastSeq":0,"added":[{"role":"assistant","content":"","toolCalls":[{"id":"c1","name":"commit","arguments":{"n":1}}]},{"role":"tool","toolCallId":"c1","name":"commit","content":"saved"},{"role":"assistant","content":"انتهت الأزمة"}]}
