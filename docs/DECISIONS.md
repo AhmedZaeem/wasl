@@ -43,3 +43,20 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`WEB_MESSAGE_LISTENER` is checked once**, when the engine is created. No WebView is made without it, so lint's `RequiresFeature` is suppressed at the two calls.
 - **A dead or hostile page loses its WebView** and is destroyed after the callback that reported it.
 - **The library manifest sets the backup rules and refuses cleartext.** An app with its own rules gets a merge error and has to add these excludes to them.
+
+## Screens
+
+- **The hold is timed by frames, not by an animation.** Turning animations off in Android would otherwise make a hold as short as a tap.
+- **A card that leaves the screen is declined.** That includes the activity being recreated, so rotating the phone with a card open declines it.
+- **The covered-touch filter is on the whole sheet**, because Compose has no filter for one button.
+- **`onRetry` is only a callback.** The app decides what to send again. Sending the same question shows it twice.
+- **A declined call leaves no row in the chat.** The engines report a tool only once it starts, so text before and after the decline joins in one message.
+- **The delete-key link opens only for `https://openrouter.ai/keys/` followed by one plain segment.**
+
+## Storage
+
+- **The Keystore key wraps a Tink keyset.** Each row would otherwise need a slow Keystore call.
+- **Row counts are reserved 100 at a time.** A restart can waste up to 100 of the million rows a key may seal. A missing count rotates the key.
+- **A lost master key starts a new set of keys beside the old one.** Old rows read as missing, and nothing is deleted.
+- **Other Keystore errors are thrown.** They may pass, so they do not count as a lost key.
+- **One process at a time.** Two processes would not see each other's new keys.
