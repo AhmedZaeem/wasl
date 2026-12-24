@@ -109,3 +109,22 @@ test('a ping while a tool waits is answered, and the answer goes on', async () =
   port.reply(port.of('approvalAsk')[0]?.id, 'approve');
   await vi.waitFor(() => expect(port.of('toolCall')).toHaveLength(1));
 });
+
+test('a port that needs no origin check is greeted, and losing it stops the answer', async () => {
+  let signal: AbortSignal | undefined;
+  const session = new FakeSession((request) => {
+    signal = request.signal;
+    return new Promise(() => undefined);
+  });
+  const link = new EngineLink(new FakeClient(session), HOST, { sdk: '1', webview: '2' });
+  const port = new FakePort();
+  link.connect(port);
+  expect(port.of('ready')).toHaveLength(1);
+  port.receive('init');
+  ask(port);
+  await vi.waitFor(() => expect(signal).toBeDefined());
+
+  link.lost();
+
+  expect(signal?.aborted).toBe(true);
+});

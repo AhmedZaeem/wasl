@@ -69,3 +69,4 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build:engine
+      - run: npm run build:local

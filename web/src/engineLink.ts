@@ -25,9 +25,17 @@ export class EngineLink {
   accept(event: MessageEvent): void {
     const port = event.ports[0];
     if (port && event.origin === this.appOrigin) {
-      this.engine?.stop();
-      this.link.attach(port as unknown as WaslPort);
-      this.link.greet(this.about);
+      this.connect(port as unknown as WaslPort);
     }
+  }
+
+  connect(port: WaslPort): void {
+    this.lost();
+    this.link.attach(port);
+    this.link.greet(this.about);
+  }
+
+  lost(): void {
+    this.engine?.stop();
   }
 }
