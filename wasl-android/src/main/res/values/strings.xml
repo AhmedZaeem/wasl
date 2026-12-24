@@ -32,6 +32,7 @@
 
     <string name="wasl_before">Before</string>
     <string name="wasl_after">After</string>
+    <string name="wasl_show_rest">Show the rest</string>
     <string name="wasl_approve">Approve</string>
     <string name="wasl_hold_to_approve">Hold to approve</string>
     <string name="wasl_decline">Decline</string>

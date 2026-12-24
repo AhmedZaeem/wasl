@@ -1,20 +1,20 @@
 # Phone checks
 
-None of these has been run on a phone. Some have run on an emulator, see below, which does not replace the phone. Record the phone and the Android, WebView and Chrome versions with each result, failures included.
+Six of these have run on a phone. The others need an account, a domain or a site key. Record the phone and the Android, WebView and Chrome versions with each result, failures included.
 
-Run B1, B3, B4, B11, B12 and B13 first, since they decide whether both modes work. B11 to B16 need a domain and a site key.
+Run B4, B11, B12 and B13 next, since they decide whether both modes work. B11 to B16 need a domain and a site key.
 
 | Check | Passes when | Phone |
 | --- | --- | --- |
-| B1 | The page loads from assets on your domain, in a secure context | Not run |
-| B2 | `waslHost` is missing on any other origin | Not run |
-| B3 | The SDK reaches `noWallet` within 3 seconds | Not run |
+| B1 | The page loads from assets on your domain, in a secure context | Pass on `https://wasl.example`, not on a real domain |
+| B2 | `waslHost` is missing on any other origin | Pass |
+| B3 | The SDK reaches `noWallet` within 3 seconds | Pass, 1.2 to 1.5 s, 10 cold starts |
 | B4 | Auth Tab opens, returns, and the account stays connected after a restart | Not run |
 | B5 | A long answer arrives whole, 95% of pieces within 100 ms | Not run |
 | B6 | `get_battery_level` runs once with the right number | Not run |
-| B7 | A forged write returns `not_approved` and writes nothing | Not run |
-| B8 | Both the CSP and `EgressGate` stop a request to another host | Not run |
-| B9 | A renderer crash shows a message, and a new engine keeps the question | Not run |
+| B7 | A forged write returns `not_approved` and writes nothing | Pass |
+| B8 | Both the CSP and `EgressGate` stop a request to another host | Pass |
+| B9 | A renderer crash shows a message, and a new engine keeps the question | Pass, new page after 0.7 s |
 | B10 | An answer goes on under a cover, and 30 seconds in the background ends cleanly | Not run |
 | B11 | The sheet opens at half height, and Compose above it takes touches | Not run |
 | B12 | Messages go both ways, also after a reload | Not run |
@@ -22,6 +22,24 @@ Run B1, B3, B4, B11, B12 and B13 first, since they decide whether both modes wor
 | B14 | The wallet connects from the sheet and again without the home page | Not run |
 | B15 | The Kotlin card shows over the sheet, and a forged call writes nothing | Not run |
 | B16 | After more than a minute away the sheet reconnects or says it was cut | Not run |
+
+## Phone
+
+realme 12 Pro 5G (RMX3842), arm64, Android 16 (API 36), WebView 159.0.8154.107, Chrome 159.0.8154.112, 2026-12-24, `:spike` debug build, over wireless debugging. The evidence is the same as in the emulator table, from the same script. B4, B5, B6 and B10 to B16 were not run.
+
+### Browser sheet
+
+The phone's default browser is Brave 1.101.68, so `SheetActivity` opened `https://example.com/index.html` in Brave. It was not tried in Chrome on the phone.
+
+| Tried | Result |
+| --- | --- |
+| Height | 1326 of 2412 px, 55% |
+| Compose above the tab | Takes taps |
+| Approval card | **Failed, then fixed.** The tab leaves 362 dp, so the new value was cut off while Approve was ready. Approve now comes only after the whole change was shown |
+| Relationship check | Refused. The state is `site_not_linked` |
+| Home and back | The card is declined and the sheet is `Closed`, then the last state returns |
+| Landscape | Brave leaves 37 dp above the tab. The state is `sheet_not_partial` until the phone is upright |
+| Closing with X or Back | The sheet is `Closed` |
 
 ## Emulator
 
