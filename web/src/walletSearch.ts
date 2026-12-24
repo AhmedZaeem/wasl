@@ -56,6 +56,7 @@ export function giveWay(client: WalletWatch, onLeft: () => void): () => void {
     if (isWanted && hasMetWallet(client.state)) {
       stop();
       stepLifecycle('freeze');
+      sessionStorage.clear();
       onLeft();
     }
   };

@@ -188,3 +188,15 @@ test('a copy opened after the return hears of it at the next look', () => {
 
   expect(copy.left()).toBe(1);
 });
+
+test('a copy that let go has no session to come back with', () => {
+  vi.stubGlobal('BroadcastChannel', FakeChannel);
+  sessionStorage.setItem('session', 'kept');
+  document.addEventListener('freeze', () => sessionStorage.setItem('session', 'kept until the freeze'), { once: true });
+  secondCopy(CONNECTED);
+  start();
+
+  comeBack();
+
+  expect(sessionStorage).toHaveLength(0);
+});
