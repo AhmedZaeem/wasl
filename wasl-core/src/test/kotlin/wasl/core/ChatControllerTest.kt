@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 
 private class ManualEngine : AiEngine {
     var events = Channel<TurnEvent>(Channel.UNLIMITED)
@@ -199,5 +200,20 @@ class ChatControllerTest {
 
         assertTrue(controller.ui.value.isAnswering)
         assertNull(controller.ui.value.failure)
+    }
+
+    @Test
+    fun an_earlier_chat_is_shown_without_its_tool_messages() = runTest {
+        val history = listOf(
+            ChatMessage.User("first"),
+            ChatMessage.Assistant("", listOf(ModelToolCall("c1", "read", JsonObject(emptyMap())))),
+            ChatMessage.Tool("c1", "read", "{}"),
+            ChatMessage.Assistant("answer"),
+        )
+
+        val controller = ChatController(engine, backgroundScope, history = history)
+
+        assertEquals(listOf(ChatItem.User("first"), ChatItem.Assistant("answer")), controller.ui.value.items)
+        assertEquals(history, controller.ui.value.transcript)
     }
 }
