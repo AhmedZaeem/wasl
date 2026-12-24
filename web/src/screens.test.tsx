@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { FakePort } from '../test/fakePort.ts';
-import { HomeScreen, SheetScreen } from './screens.tsx';
+import { EndedScreen, HomeScreen, SheetScreen } from './screens.tsx';
 import { SheetLink } from './sheetLink.ts';
 
 const APP = 'android-app://wasl.example';
@@ -60,4 +60,15 @@ test('the home page sends a linked visitor back to the app', async () => {
   const root = await show(<HomeScreen client={client} locale="ar" />);
 
   expect(root.textContent).toContain('تم، ارجع للتطبيق.');
+});
+
+test.each([
+  ['replaced', 'مفتوحة بمكان تاني'],
+  ['gone', 'ارجع للتطبيق'],
+  ['stranger', 'ارجع للتطبيق'],
+] as const)('a page that ended as %s offers nothing to tap', async (ending, words) => {
+  const root = await show(<EndedScreen ending={ending} locale="ar" />);
+
+  expect(root.textContent).toContain(words);
+  expect(root.querySelector('button')).toBeNull();
 });

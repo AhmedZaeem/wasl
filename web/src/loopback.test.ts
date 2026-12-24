@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { WaslPort } from './host.ts';
-import { keepConnected, takeToken } from './loopback.ts';
+import { keepConnected, signFor, takeToken, wipe } from './loopback.ts';
 
 const TOKEN = 'abcdefghijklmnopqrstuv';
+const HOST = '127.0.0.1:4000';
+const APP_NONCE = 'B'.repeat(22);
 
 class FakeSocket extends EventTarget {
   readonly sent: string[] = [];
@@ -15,8 +17,12 @@ class FakeSocket extends EventTarget {
     this.dispatchEvent(new Event('open'));
   }
 
-  closes(): void {
-    this.dispatchEvent(new Event('close'));
+  close(): void {
+    this.closes();
+  }
+
+  closes(code = 1006): void {
+    this.dispatchEvent(new CloseEvent('close', { code }));
   }
 
   says(data: string): void {
@@ -26,7 +32,7 @@ class FakeSocket extends EventTarget {
 
 beforeEach(() => {
   sessionStorage.clear();
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
 });
 
 afterEach(() => vi.useRealTimers());
@@ -53,54 +59,172 @@ test('a fragment that is not a token is not kept', () => {
   expect(sessionStorage).toHaveLength(0);
 });
 
+test('makes the proofs the app makes', async () => {
+  const nonces = `${'A'.repeat(22)}|${APP_NONCE}`;
+
+  expect(await signFor(TOKEN, `app|${HOST}|${nonces}`)).toBe('npaqdToFeSAG0iRqkR-bIOXxkZ8X3Py0lwyfHq-yImU');
+  expect(await signFor(TOKEN, `page|${HOST}|${nonces}`)).toBe('6SX3pOHtTtut1wN_DpvT8QJvQ-r0hx-3MmmXXsxvqE8');
+});
+
+async function until(isDone: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 2000 && !isDone(); turn += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  expect(isDone()).toBe(true);
+}
+
 function connected() {
   const sockets: FakeSocket[] = [];
   const ports: WaslPort[] = [];
   const lost = vi.fn();
+  const ended = vi.fn();
   keepConnected(
     () => {
       const socket = new FakeSocket();
       sockets.push(socket);
       return socket as unknown as WebSocket;
     },
-    { connect: (port) => ports.push(port), lost },
+    { token: TOKEN, host: HOST },
+    { connect: (port) => ports.push(port), lost, ended },
   );
-  return { sockets, ports, lost };
+  const last = () => sockets.at(-1) as FakeSocket;
+  const prove = async (token = TOKEN) => {
+    last().opens();
+    const nonce = last().sent[0] as string;
+    last().says(`${APP_NONCE}.${await signFor(token, `app|${HOST}|${nonce}|${APP_NONCE}`)}`);
+  };
+  const retry = () => {
+    last().closes();
+    vi.advanceTimersByTime(1000);
+  };
+  return { sockets, ports, lost, ended, prove, retry };
 }
 
-test('gives a port once the socket opens, and carries both ways', () => {
-  const { sockets, ports } = connected();
-  expect(ports).toHaveLength(0);
-  sockets[0]?.opens();
+test('gives a port once the app proved itself, and carries both ways', async () => {
+  const { sockets, ports, prove } = connected();
+  await prove();
+  await until(() => ports.length === 1);
   const heard = vi.fn();
   (ports[0] as WaslPort).onmessage = heard;
 
   sockets[0]?.says('in');
   ports[0]?.postMessage('out');
 
+  const [nonce, proof, message] = sockets[0]?.sent ?? [];
+  expect(nonce).toMatch(/^[\w-]{22}$/);
+  expect(proof).toBe(await signFor(TOKEN, `page|${HOST}|${nonce}|${APP_NONCE}`));
+  expect(message).toBe('out');
+  expect(heard).toHaveBeenCalledTimes(1);
   expect(heard).toHaveBeenCalledWith(expect.objectContaining({ data: 'in' }));
-  expect(sockets[0]?.sent).toEqual(['out']);
 });
 
-test('connects again a second after the app went away', () => {
-  const { sockets, ports, lost } = connected();
+test('gives an app with another token neither a proof nor a port', async () => {
+  const { sockets, ports, prove } = connected();
+  let closed = false;
+  sockets[0]?.addEventListener('close', () => {
+    closed = true;
+  });
+
+  await prove('another-token-12345678');
+  await until(() => closed);
+
+  expect(sockets[0]?.sent).toHaveLength(1);
+  expect(sockets[0]?.sent.join()).not.toContain(TOKEN);
+  expect(ports).toHaveLength(0);
+});
+
+test('takes one answer only', async () => {
+  const { ports, prove } = connected();
+
+  await Promise.all([prove(), prove()]);
+  await until(() => ports.length > 0);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  expect(ports).toHaveLength(1);
+});
+
+test('asks with a new nonce each time', () => {
+  const { sockets, retry } = connected();
   sockets[0]?.opens();
+  retry();
+  sockets[1]?.opens();
+
+  expect(sockets[0]?.sent[0]).not.toBe(sockets[1]?.sent[0]);
+});
+
+test('connects again a second after the app went away', async () => {
+  const { sockets, ports, lost, prove } = connected();
+  await prove();
+  await until(() => ports.length === 1);
 
   sockets[0]?.closes();
   expect(lost).toHaveBeenCalledTimes(1);
   expect(sockets).toHaveLength(1);
   vi.advanceTimersByTime(1000);
-  sockets[1]?.opens();
-
-  expect(ports).toHaveLength(2);
+  await prove();
+  await until(() => ports.length === 2);
 });
 
-test('a socket that never opened loses nothing', () => {
-  const { sockets, lost } = connected();
+test('ends after five tries without the app it knew', async () => {
+  const { sockets, ports, ended, prove, retry } = connected();
+  await prove();
+  await until(() => ports.length === 1);
+  retry();
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    retry();
+  }
+  expect(ended).not.toHaveBeenCalled();
 
-  sockets[0]?.closes();
-  vi.advanceTimersByTime(1000);
+  retry();
+
+  expect(ended).toHaveBeenCalledExactlyOnceWith('gone');
+  expect(sockets).toHaveLength(6);
+});
+
+test('a page that never met its app ends without calling it gone', () => {
+  const { lost, ended, retry } = connected();
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    retry();
+  }
 
   expect(lost).not.toHaveBeenCalled();
-  expect(sockets).toHaveLength(2);
+  expect(ended).toHaveBeenCalledExactlyOnceWith('stranger');
+});
+
+test('stops when another tab took its place', async () => {
+  const { sockets, ports, lost, ended, prove } = connected();
+  await prove();
+  await until(() => ports.length === 1);
+
+  sockets[0]?.closes(4001);
+  vi.advanceTimersByTime(10_000);
+
+  expect(lost).toHaveBeenCalledTimes(1);
+  expect(ended).toHaveBeenCalledExactlyOnceWith('replaced');
+  expect(sockets).toHaveLength(1);
+});
+
+test('wipes the storage after telling the wallet', async () => {
+  localStorage.setItem('tensorpass.localConnection.binding', 'secret');
+  sessionStorage.setItem('wasl.token', TOKEN);
+  const disconnect = vi.fn(async () => expect(localStorage).toHaveLength(1));
+
+  await wipe({ disconnect });
+
+  expect(disconnect).toHaveBeenCalledTimes(1);
+  expect(localStorage).toHaveLength(0);
+  expect(sessionStorage).toHaveLength(0);
+});
+
+test('wipes the storage when the wallet fails or does not answer', async () => {
+  localStorage.setItem('a', '1');
+  await wipe({ disconnect: () => Promise.reject(new Error('gone')) });
+  expect(localStorage).toHaveLength(0);
+
+  localStorage.setItem('a', '1');
+  const wiped = wipe({ disconnect: () => new Promise(() => undefined) });
+  vi.advanceTimersByTime(2000);
+  await wiped;
+  expect(localStorage).toHaveLength(0);
 });
