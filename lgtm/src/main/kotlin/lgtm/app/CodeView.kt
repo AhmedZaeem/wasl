@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import lgtm.core.Grader
@@ -59,7 +60,11 @@ internal fun CodeView(
     answer: IntRange?,
     onTap: ((Int) -> Unit)?,
     modifier: Modifier = Modifier,
+    first: Int = 1,
+    noted: Set<Int> = emptySet(),
+    lineHeight: Dp = 48.dp,
 ) {
+    val markOf = { line: Int -> if (line in noted) Mark.PICKED else markOf(line, picked, answer) }
     val style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
@@ -69,7 +74,7 @@ internal fun CodeView(
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
             Column(Modifier.width(IntrinsicSize.Max)) {
-                lines.indices.forEach { index -> LineNumber(index + 1, markOf(index + 1, picked, answer), style, onTap) }
+                for (line in first until first + lines.size) LineNumber(line, markOf(line), style, lineHeight, onTap)
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val width = maxWidth
@@ -81,7 +86,7 @@ internal fun CodeView(
                         .widthIn(min = width),
                 ) {
                     lines.forEachIndexed { index, text ->
-                        CodeLine(index + 1, text, markOf(index + 1, picked, answer), style, onTap)
+                        CodeLine(first + index, text, markOf(first + index), style, lineHeight, onTap)
                     }
                 }
             }
@@ -111,7 +116,7 @@ private fun Mark.textColor(plain: Color, picked: Color, answer: Color): Color = 
 }
 
 @Composable
-private fun LineNumber(line: Int, mark: Mark, style: TextStyle, onTap: ((Int) -> Unit)?) {
+private fun LineNumber(line: Int, mark: Mark, style: TextStyle, height: Dp, onTap: ((Int) -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -120,7 +125,7 @@ private fun LineNumber(line: Int, mark: Mark, style: TextStyle, onTap: ((Int) ->
             .testTag(numberTag(line))
             .clearAndSetSemantics {}
             .then(if (onTap == null) Modifier else Modifier.clickable { onTap(line) })
-            .heightIn(min = 48.dp)
+            .heightIn(min = height)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {
@@ -136,7 +141,14 @@ private fun LineNumber(line: Int, mark: Mark, style: TextStyle, onTap: ((Int) ->
 }
 
 @Composable
-private fun CodeLine(line: Int, text: String, mark: Mark, style: TextStyle, onTap: ((Int) -> Unit)?) {
+private fun CodeLine(
+    line: Int,
+    text: String,
+    mark: Mark,
+    style: TextStyle,
+    height: Dp,
+    onTap: ((Int) -> Unit)?,
+) {
     val colors = MaterialTheme.colorScheme
     val isMarked = mark != Mark.NONE
     val label = if (text.isBlank()) {
@@ -157,7 +169,7 @@ private fun CodeLine(line: Int, text: String, mark: Mark, style: TextStyle, onTa
             )
             .testTag(lineTag(line))
             .semantics { contentDescription = label }
-            .heightIn(min = 48.dp)
+            .heightIn(min = height)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

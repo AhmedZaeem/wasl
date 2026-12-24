@@ -1,6 +1,5 @@
 package lgtm.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,99 +15,100 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import lgtm.core.ChallengeKind
-import lgtm.core.ReviewState
 import wasl.android.ChatPane
 
 private const val SHORTEST = 240
+private const val SHORTEST_WITH_CARD = 420
 
 @Composable
 internal fun TalkPane(
-    review: Review,
-    state: ReviewState,
+    talk: Talk,
+    offers: List<String>,
     message: String,
     onMessage: (String) -> Unit,
+    connection: Connection,
+    hasWallet: Boolean,
+    onConnect: () -> Unit,
+    onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSaveAnswer: ((String) -> Unit)? = null,
 ) {
+    val isOn = connection is Connection.On
+    val content = @Composable { size: Modifier ->
+        Column(size) {
+            ConnectCard(connection, hasWallet, onConnect, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Chat(talk, offers, message, onMessage, isOn, onOpen, onSaveAnswer, Modifier.weight(1f))
+        }
+    }
     BoxWithConstraints(modifier) {
-        val shortest = (SHORTEST * LocalDensity.current.fontScale).dp
-        val talk = @Composable { size: Modifier -> Talk(review, state, message, onMessage, size) }
+        val shortest = ((if (isOn) SHORTEST else SHORTEST_WITH_CARD) * LocalDensity.current.fontScale).dp
         if (maxHeight < shortest) {
-            Box(Modifier.verticalScroll(rememberScrollState())) { talk(Modifier.height(shortest)) }
+            Box(Modifier.verticalScroll(rememberScrollState())) { content(Modifier.height(shortest)) }
         } else {
-            talk(Modifier.fillMaxSize())
+            content(Modifier.fillMaxSize())
         }
     }
 }
 
 @Composable
-private fun Talk(
-    review: Review,
-    state: ReviewState,
+private fun Chat(
+    talk: Talk,
+    offers: List<String>,
     message: String,
     onMessage: (String) -> Unit,
+    isOn: Boolean,
+    onOpen: (String) -> Unit,
+    onSaveAnswer: ((String) -> Unit)?,
     modifier: Modifier,
 ) {
-    val chat by review.session.chat.ui.collectAsStateWithLifecycle()
-    val offers = remember(review, state, chat.isAnswering) { review.engine.offer() }
-    Column(modifier) {
-        Text(
-            stringResource(R.string.demo_label),
-            Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        ChatPane(
-            controller = review.session.chat,
-            toolContent = { call, result -> ToolCard(call, result) },
-            composer = {
-                Offers(offers, isEnabled = !chat.isAnswering, onPick = review.session::send)
-                val isDesign = review.challenge.kind == ChallengeKind.DESIGN && !state.isFinished
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+    val chat by talk.session.chat.ui.collectAsStateWithLifecycle()
+    val onSend = if (isOn) talk.session::send else onSaveAnswer
+    ChatPane(
+        controller = talk.session.chat,
+        toolContent = { call, result -> ToolCard(call, result, onOpen) },
+        composer = {
+            Offers(offers, isEnabled = isOn && !chat.isAnswering, onPick = talk.session::send)
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    message,
+                    onMessage,
+                    Modifier.weight(1f),
+                    placeholder = {
+                        Text(stringResource(if (onSaveAnswer != null) R.string.design_message else R.string.message))
+                    },
+                    maxLines = 4,
+                )
+                Button(
+                    {
+                        onSend?.invoke(message)
+                        onMessage("")
+                    },
+                    Modifier.heightIn(min = 48.dp),
+                    enabled = onSend != null && message.isNotBlank() && !chat.isAnswering,
                 ) {
-                    OutlinedTextField(
-                        message,
-                        onMessage,
-                        Modifier.weight(1f),
-                        placeholder = {
-                            Text(stringResource(if (isDesign) R.string.design_message else R.string.message))
-                        },
-                        maxLines = 4,
-                    )
-                    Button(
-                        {
-                            review.session.send(message)
-                            onMessage("")
-                        },
-                        Modifier.heightIn(min = 48.dp),
-                        enabled = message.isNotBlank() && !chat.isAnswering,
-                    ) {
-                        Text(stringResource(R.string.send))
-                    }
+                    Text(stringResource(if (isOn || onSaveAnswer == null) R.string.send else R.string.save_answer))
                 }
-            },
-            modifier = Modifier.weight(1f),
-        )
-    }
+            }
+        },
+        modifier = modifier,
+        onRetry = if (isOn) talk.session::retry else null,
+        assistantContent = { AnswerText(it) },
+    )
 }
 
 @Composable

@@ -140,6 +140,17 @@ class ProgressFileTest {
     }
 
     @Test
+    fun clearing_also_deletes_the_file_kept_aside() = runTest {
+        file.writeText("{not json")
+        val store = ProgressFile(file)
+        store.read()
+
+        store.clear()
+
+        assertEquals(false, File(folder, "progress.json.broken").exists())
+    }
+
+    @Test
     fun watchers_see_only_finished_writes() = runTest {
         val store = ProgressFile(file)
         store.read()
