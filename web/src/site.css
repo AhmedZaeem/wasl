@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light dark;
+  --aic-inline-height: 100dvh;
+}
+
+body {
+  margin: 0;
+  font: 16px/1.6 system-ui, sans-serif;
+}
+
+.wasl-note,
+.wasl-home {
+  max-width: 28em;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
