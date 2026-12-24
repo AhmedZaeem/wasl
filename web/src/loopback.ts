@@ -72,6 +72,7 @@ export function keepConnected(open: () => WebSocket, { token, host }: Secret, us
     let next: string | null = null;
     let isProven = false;
     let isClosed = false;
+    const tellVisibility = (): void => socket.send(document.visibilityState === 'visible' ? 'shown' : 'hidden');
 
     const prove = async (answer: string): Promise<void> => {
       const proofs = await proofsFor(answer, nonce, { token: current, host });
@@ -99,6 +100,8 @@ export function keepConnected(open: () => WebSocket, { token, host }: Secret, us
       isProven = true;
       hasMet = true;
       tries = 0;
+      tellVisibility();
+      document.addEventListener('visibilitychange', tellVisibility);
       if (isBack) {
         user.resume(port);
       } else {
@@ -119,6 +122,7 @@ export function keepConnected(open: () => WebSocket, { token, host }: Secret, us
     });
     socket.addEventListener('close', (event) => {
       isClosed = true;
+      document.removeEventListener('visibilitychange', tellVisibility);
       if (isProven) {
         user.lost();
       } else {
