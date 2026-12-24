@@ -2,9 +2,11 @@ import { expect, test, vi } from 'vitest';
 import { FakeClient, FakeSession, says } from '../test/fakeClient.ts';
 import type { Answer } from '../test/fakeClient.ts';
 import { FakePort, settle } from '../test/fakePort.ts';
+import { appOrigins } from './appOrigins.ts';
 import { EngineLink } from './engineLink.ts';
 
-const ORIGIN = 'https://wasl.example';
+const ORIGIN = 'android-app://wasl.example/app.lgtm';
+const ORIGINS = appOrigins('wasl.example', ['app.azma', 'app.lgtm']);
 
 const offer = (origin: string, port: FakePort): MessageEvent => (
   { origin, ports: [port], data: '' } as unknown as MessageEvent
@@ -13,7 +15,7 @@ const offer = (origin: string, port: FakePort): MessageEvent => (
 function open(...answers: Answer[]) {
   const session = new FakeSession(...answers);
   const client = new FakeClient(session);
-  const link = new EngineLink(client, ORIGIN, { sdk: '1', webview: '2' });
+  const link = new EngineLink(client, ORIGINS, { sdk: '1', webview: '2' });
   const port = new FakePort();
   link.accept(offer(ORIGIN, port));
   return { client, link, port, session };
@@ -41,11 +43,13 @@ test('answers a question from the app', async () => {
   expect(port.of('delta').map((delta) => delta.text).join('')).toBe('hello');
 });
 
-test('ignores a port from another origin', () => {
-  const link = new EngineLink(new FakeClient(), ORIGIN, { sdk: '1', webview: '2' });
+test.each([
+  'https://evil.example', 'https://wasl.example', 'android-app://wasl.example/app.evil', 'android-app://evil.example/app.lgtm',
+])('ignores a port from %s', (origin) => {
+  const link = new EngineLink(new FakeClient(), ORIGINS, { sdk: '1', webview: '2' });
   const port = new FakePort();
 
-  link.accept(offer('https://evil.example', port));
+  link.accept(offer(origin, port));
 
   expect(port.sent).toEqual([]);
   expect(port.onmessage).toBeNull();
