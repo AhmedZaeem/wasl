@@ -93,7 +93,7 @@
     <string name="written_for_you">مكتوبة إلك</string>
     <string name="written_empty">لسا ما في تحديات هون. المدرّب بيقدر يكتبلك واحد.</string>
     <string name="new_challenge">اطلب واحد جديد من المدرّب</string>
-    <string name="ask_for_challenge">اكتبلي تحدي جديد عن </string>
+    <string name="ask_for_challenge">اكتبلي تحدي جديد عن\u0020</string>
     <string name="built_in">تحديات جاهزة</string>
     <string name="written_by_ai">كتبه الذكاء الاصطناعي، وممكن يكون الحل غلط.</string>
     <string name="delete_challenge_title">نمسح هالتحدي؟</string>

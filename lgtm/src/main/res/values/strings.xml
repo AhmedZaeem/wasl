@@ -94,7 +94,7 @@
     <string name="written_for_you">Written for you</string>
     <string name="written_empty">No challenges here yet. The coach can write one for you.</string>
     <string name="new_challenge">Ask the coach for a new one</string>
-    <string name="ask_for_challenge">Write me a new challenge about </string>
+    <string name="ask_for_challenge">Write me a new challenge about\u0020</string>
     <string name="built_in">Ready challenges</string>
     <string name="written_by_ai">Written by AI. The answer may be wrong.</string>
     <string name="delete_challenge_title">Delete this challenge?</string>
