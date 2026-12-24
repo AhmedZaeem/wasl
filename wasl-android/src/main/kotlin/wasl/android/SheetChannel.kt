@@ -31,6 +31,9 @@ internal interface SheetBrowser {
     fun close()
 }
 
+internal fun isFrom(origin: String, from: String?): Boolean =
+    from == null || from == origin || from == "$origin/"
+
 internal class SheetChannel(
     private val origin: String,
     system: String,
@@ -132,7 +135,7 @@ internal class SheetChannel(
     }
 
     override fun message(text: String, from: String?) {
-        if (from == null || from == origin) session.receive(text)
+        if (isFrom(origin, from)) session.receive(text)
     }
 
     override fun laidOut(height: Int, hasRoom: Boolean) {

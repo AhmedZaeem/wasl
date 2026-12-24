@@ -137,7 +137,7 @@ internal class TabChannel(
     }
 
     override fun message(text: String, from: String?) {
-        if (isOpen && isLinked == true && (from == null || from == origin)) engine.receive(text)
+        if (isOpen && isLinked == true && isFrom(origin, from)) engine.receive(text)
     }
 
     override fun laidOut(height: Int, hasRoom: Boolean) = Unit
