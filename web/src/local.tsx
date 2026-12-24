@@ -8,6 +8,7 @@ import { mount } from './mount.tsx';
 import { webviewVersion } from './page.ts';
 import { EndedScreen, HomeScreen } from './screens.tsx';
 import { WalletClient } from './walletClient.ts';
+import { giveWay, keepSearching } from './walletSearch.ts';
 
 declare const SDK_VERSION: string;
 
@@ -16,8 +17,10 @@ const client = new WalletClient();
 
 const ending = new Promise<Ending>((resolve) => {
   if (!token) {
+    giveWay(client, () => resolve('replaced'));
     return;
   }
+  keepSearching(client);
   const link = new EngineLink(client, location.hostname, {
     sdk: SDK_VERSION,
     webview: webviewVersion(navigator.userAgent),
