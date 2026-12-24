@@ -41,7 +41,7 @@ class BridgeEngineTest {
         fun count(type: String): Int = posted.count { it["type"]?.jsonPrimitive?.content == type }
     }
 
-    private inner class Bridge(private val test: TestScope, slowRead: Boolean = false) {
+    private inner class Bridge(private val test: TestScope, slowRead: Boolean = false, restarts: Boolean = true) {
         val page = FakePage()
         val desk = CardDesk()
         val write = NoteTool("write_note", Effect.WRITE)
@@ -57,6 +57,7 @@ class BridgeEngineTest {
             now = clock,
             newEpoch = { "e${++epochs}" },
             onRejected = { rejected += it },
+            restarts = restarts,
         )
         val epoch get() = "e$epochs"
         val events = mutableListOf<TurnEvent>()
@@ -491,6 +492,18 @@ class BridgeEngineTest {
         advanceTimeBy(10_001)
 
         assertEquals(EngineState.Broken("engine_timeout"), bridge.engine.state.value)
+        assertEquals(1, bridge.page.loads)
+    }
+
+    @Test
+    fun `a page that must be opened by the user is not loaded again on its own`() = runTest {
+        val bridge = Bridge(this, restarts = false)
+        bridge.connect()
+
+        bridge.engine.pageGone("tab_closed")
+        runCurrent()
+
+        assertEquals(EngineState.Broken("tab_closed"), bridge.engine.state.value)
         assertEquals(1, bridge.page.loads)
     }
 }

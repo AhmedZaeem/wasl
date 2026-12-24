@@ -22,4 +22,8 @@
     <string name="tool_not_run">لم يُنفَّذ</string>
     <string name="account">الحساب</string>
     <string name="chat">المحادثة</string>
+    <string name="connect">اربط المحفظة</string>
+    <string name="ask_amount">غيّر المبلغ إلى 45</string>
+    <string name="connected_to">متصل بـ %1$s</string>
+    <string name="not_connected">غير متصل</string>
 </resources>

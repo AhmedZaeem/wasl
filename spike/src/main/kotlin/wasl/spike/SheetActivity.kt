@@ -63,7 +63,11 @@ public class SheetActivity : ComponentActivity() {
         enableEdgeToEdge()
         sheet = retained.sheet ?: BrowserSheet(
             context = this,
-            config = SheetConfig(intent.getStringExtra("origin") ?: "https://example.com", "/index.html"),
+            config = SheetConfig(
+                origin = intent.getStringExtra("origin") ?: "https://example.com",
+                path = intent.getStringExtra("path") ?: "/index.html",
+                browser = intent.getStringExtra("browser"),
+            ),
             system = "",
             tools = ToolHost(emptyList(), GrantStore(SystemClock::elapsedRealtime), MemoryReceiptStore(), desk),
             desk = desk,

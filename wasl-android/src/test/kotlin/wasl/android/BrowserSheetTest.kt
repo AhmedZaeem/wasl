@@ -73,6 +73,15 @@ class BrowserSheetTest {
     }
 
     @Test
+    fun `a chosen browser is used only when it offers custom tabs`() {
+        installBrowser("other.browser")
+        installBrowser("chosen.browser")
+
+        assertEquals("chosen.browser", sheetBrowserOf(context, "chosen.browser"))
+        assertNull(sheetBrowserOf(context, "missing.browser"))
+    }
+
+    @Test
     fun `the tab is a fixed bottom sheet that leaves the app usable`() {
         val intent = sheetIntent(SheetConfig(ORIGIN), "other.browser", session = null, height = 1_600)
 
