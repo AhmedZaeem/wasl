@@ -273,6 +273,7 @@ class LgtmAppTest {
 
         waitForText("Add this challenge?")
         assertTrue(progress.own.isEmpty())
+        readTheCard()
         tap("Approve")
         waitForText("Challenge added")
         assertEquals("", model?.coachDraft)
@@ -280,6 +281,14 @@ class LgtmAppTest {
 
         waitFor { openId == progress.own.single().id }
         rule.onNodeWithText("Written by AI. The answer may be wrong.").assertIsDisplayed()
+    }
+
+    private fun readTheCard() {
+        while (rule.onAllNodesWithText("Show the rest").fetchSemanticsNodes().isNotEmpty()) {
+            tap("Show the rest")
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.waitForIdle()
+        }
     }
 
     @Test
@@ -375,7 +384,7 @@ class LgtmAppTest {
         tap("Send")
         waitForText("Try again")
 
-        link.answers(say("Look at page one."))
+        repeat(2) { link.answers(say("Look at page one.")) }
         tap("Try again")
         waitForText("Look at page one.")
 
