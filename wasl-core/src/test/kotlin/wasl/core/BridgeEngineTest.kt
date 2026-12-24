@@ -546,4 +546,19 @@ class BridgeEngineTest {
         assertEquals("page_silent", assertIs<TurnEvent.Failed>(bridge.events.single()).code)
         assertIs<EngineState.Ready>(bridge.engine.state.value)
     }
+
+    @Test
+    fun two_pings_at_once_each_get_their_own_answer() = runTest {
+        val bridge = Bridge(this)
+        bridge.connect()
+        val answers = mutableListOf<Boolean>()
+        repeat(2) { backgroundScope.launch { answers += bridge.engine.pageAnswers(2_000) } }
+        runCurrent()
+
+        for (ping in bridge.page.posted.filter { it["type"]?.jsonPrimitive?.content == "ping" }) {
+            bridge.send(PageMessage.Pong(bridge.epoch, checkNotNull(ping["id"]?.jsonPrimitive?.content).toLong()))
+        }
+
+        assertEquals(listOf(true, true), answers)
+    }
 }
