@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "wasl"
 include(":wasl-core")
 include(":wasl-android")
+include(":spike")
