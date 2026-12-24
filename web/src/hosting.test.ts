@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { assetLinks, headersFile, readConfig, RETURN_POLICY, sitePolicy } from './hosting.ts';
+import { apacheFiles, assetLinks, headersFile, readConfig, RETURN_POLICY, sitePolicy } from './hosting.ts';
 
 const FINGERPRINT = Array.from({ length: 32 }, () => 'AB').join(':');
 const ENV = {
@@ -17,12 +17,15 @@ test('reads the settings of the hosted pages', () => {
 });
 
 test.each([
-  [{ ...ENV, WASL_SITE_KEY: '' }, 'WASL_SITE_KEY'],
   [{ ...ENV, WASL_ANDROID_PACKAGES: 'not a package' }, 'WASL_ANDROID_PACKAGES'],
   [{ ...ENV, WASL_ANDROID_PACKAGES: '' }, 'WASL_ANDROID_PACKAGES'],
   [{ ...ENV, WASL_CERT_FINGERPRINTS: 'AB:CD' }, 'WASL_CERT_FINGERPRINTS'],
 ])('refuses wrong settings by name', (env, name) => {
   expect(() => readConfig(env)).toThrow(name);
+});
+
+test.each([undefined, '', ' '])('builds without a site key when it is %j', (key) => {
+  expect(readConfig({ ...ENV, WASL_SITE_KEY: key }).siteKey).toBeUndefined();
 });
 
 test('lets the pages reach the providers and the wallet on the phone, and nothing else', () => {
@@ -48,13 +51,30 @@ test('sends one policy for each path and never leaks the address', () => {
   const blocks = file.trim().split('\n\n');
   const paths = blocks.map((block) => block.split('\n')[0]);
 
-  expect(paths).toEqual(['/', '/sheet/*', '/assets/wasl/*', '/static/*', '/.well-known/assetlinks.json']);
+  expect(paths).toEqual(['/', '/sheet/*', '/bridge/*', '/assets/wasl/*', '/static/*', '/.well-known/assetlinks.json']);
   for (const block of blocks) {
     expect(block).toContain('  Referrer-Policy: no-referrer');
     expect(block).toContain('  X-Content-Type-Options: nosniff');
     expect(block.match(/Content-Security-Policy/g)).toHaveLength(1);
   }
-  expect(blocks[4]).toContain('  Content-Type: application/json');
+  expect(blocks[5]).toContain('  Content-Type: application/json');
+});
+
+test('gives Apache one policy for the site and a stricter one where no script runs', () => {
+  const files = apacheFiles();
+  const policy = (path: string) => /Content-Security-Policy "([^"]*)"/.exec(files[path] ?? '')?.[1];
+
+  expect(Object.keys(files)).toEqual(['.htaccess', 'assets/wasl/.htaccess', '.well-known/.htaccess']);
+  expect(policy('.htaccess')).toBe(sitePolicy());
+  expect(policy('assets/wasl/.htaccess')).toBe(RETURN_POLICY);
+  expect(policy('.well-known/.htaccess')).toBe(RETURN_POLICY);
+  for (const file of Object.values(files)) {
+    expect(file).toContain('Header always set Referrer-Policy "no-referrer"');
+    expect(file).toContain('Header always set X-Content-Type-Options "nosniff"');
+    expect(file).toContain('Header always set Cache-Control "no-cache"');
+  }
+  expect(files['.htaccess']).toContain('Options -Indexes');
+  expect(files['.well-known/.htaccess']).toContain('AddType application/json .json');
 });
 
 test('names each app for links and for the message channel', () => {
