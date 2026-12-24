@@ -19,11 +19,13 @@ private const val HEIGHT = 0.55f
 private const val CARD_ROOM_DP = 240
 private const val MESSAGE_ORIGIN = "androidx.browser.customtabs.POST_MESSAGE_ORIGIN"
 
-internal fun sheetBrowserOf(context: Context): String? =
-    CustomTabsClient.getPackageName(context, emptyList())
-        ?: context.packageManager
-            .queryIntentServices(Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION), 0)
-            .firstOrNull()?.serviceInfo?.packageName
+internal fun sheetBrowserOf(context: Context, chosen: String? = null): String? {
+    val offered = context.packageManager
+        .queryIntentServices(Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION), 0)
+        .map { it.serviceInfo.packageName }
+    if (chosen != null) return chosen.takeIf(offered::contains)
+    return CustomTabsClient.getPackageName(context, emptyList()) ?: offered.firstOrNull()
+}
 
 internal fun sheetIntent(config: SheetConfig, browser: String, session: CustomTabsSession?, height: Int): Intent {
     val tab = CustomTabsIntent.Builder(session)
@@ -37,6 +39,13 @@ internal fun sheetIntent(config: SheetConfig, browser: String, session: CustomTa
         .putExtra(StartActivityForResult.EXTRA_ACTIVITY_OPTIONS_BUNDLE, tab.startAnimationBundle)
 }
 
+internal fun tabIntent(config: SheetConfig, browser: String, session: CustomTabsSession?): Intent =
+    CustomTabsIntent.Builder(session)
+        .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+        .build().intent
+        .setPackage(browser)
+        .setData(config.url.toUri())
+
 internal fun hasRoomAbove(top: Int, state: Int, density: Float): Boolean =
     state != CustomTabsCallback.ACTIVITY_LAYOUT_STATE_FULL_SCREEN && top >= CARD_ROOM_DP * density
 
@@ -45,6 +54,9 @@ internal class CustomTabBrowser(
     private val config: SheetConfig,
     private val screenHeight: () -> Int,
     private val launch: (Intent) -> Unit,
+    private val intentFor: (String, CustomTabsSession) -> Intent = { browser, session ->
+        sheetIntent(config, browser, session, (screenHeight() * HEIGHT).toInt())
+    },
 ) : SheetBrowser {
     private var connection: Connection? = null
     private var session: CustomTabsSession? = null
@@ -52,7 +64,7 @@ internal class CustomTabBrowser(
 
     override fun open(events: SheetEvents): Boolean {
         close()
-        val browser = sheetBrowserOf(context) ?: return false
+        val browser = sheetBrowserOf(context, config.browser) ?: return false
         val next = Connection(browser, events)
         connection = next
         return CustomTabsClient.bindCustomTabsService(context, browser, next)
@@ -83,7 +95,7 @@ internal class CustomTabBrowser(
             val opened = client.newSession(Callback(this, events)) ?: return events.refused()
             session = opened
             try {
-                launch(sheetIntent(config, browser, opened, (screenHeight() * HEIGHT).toInt()))
+                launch(intentFor(browser, opened))
             } catch (_: ActivityNotFoundException) {
                 return events.refused()
             }

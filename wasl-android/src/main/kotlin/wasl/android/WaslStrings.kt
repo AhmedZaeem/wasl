@@ -27,6 +27,7 @@ public object WaslStrings {
         "site_not_linked" -> R.string.wasl_failure_site_not_linked
         "channel_lost" -> R.string.wasl_failure_channel_lost
         "page_failed" -> R.string.wasl_failure_page_failed
+        "tab_closed" -> R.string.wasl_failure_tab_closed
         else -> R.string.wasl_failure_other
     }
 }

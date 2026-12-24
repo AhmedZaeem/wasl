@@ -37,6 +37,7 @@ public class BridgeEngine(
     private val now: () -> Long,
     private val newEpoch: () -> String = ::randomEpoch,
     private val onRejected: (Decoded.Rejected) -> Unit = {},
+    private val restarts: Boolean = true,
 ) : AiEngine {
     private inner class Turn(val id: TurnId) {
         val events = Channel<TurnEvent>(Channel.UNLIMITED)
@@ -89,7 +90,7 @@ public class BridgeEngine(
         val time = now()
         deaths.addLast(time)
         while (time - deaths.first() >= DEATH_WINDOW_MS) deaths.removeFirst()
-        if (deaths.size < MAX_DEATHS) start()
+        if (restarts && deaths.size < MAX_DEATHS) start()
     }
 
     public fun receive(raw: String) {
