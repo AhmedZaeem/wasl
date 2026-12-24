@@ -1,20 +1,43 @@
+import { useEffect, useState } from 'react';
+import type { JSX } from 'react';
+import type { Locale } from '@tensorpass/aiconnect-react';
 import { EngineLink } from './engineLink.ts';
-import { keepConnected, takeToken } from './loopback.ts';
-import { createClient, mount } from './mount.tsx';
+import { keepConnected, takeToken, wipe } from './loopback.ts';
+import type { Ending } from './loopback.ts';
+import { mount } from './mount.tsx';
 import { webviewVersion } from './page.ts';
-import { HomeScreen } from './screens.tsx';
+import { EndedScreen, HomeScreen } from './screens.tsx';
+import { WalletClient } from './walletClient.ts';
 
 declare const SDK_VERSION: string;
 
 const token = takeToken();
-const client = createClient();
+const client = new WalletClient();
 
-if (token) {
+const ending = new Promise<Ending>((resolve) => {
+  if (!token) {
+    return;
+  }
   const link = new EngineLink(client, location.hostname, {
     sdk: SDK_VERSION,
     webview: webviewVersion(navigator.userAgent),
   });
-  keepConnected(() => new WebSocket(`ws://${location.host}/wasl`, ['wasl', token]), link);
+  keepConnected(() => new WebSocket(`ws://${location.host}/wasl`, 'wasl'), { token, host: location.host }, {
+    connect: (port) => link.connect(port),
+    lost: () => link.lost(),
+    ended: (how) => {
+      resolve(how);
+      if (how === 'gone') {
+        void wipe(client);
+      }
+    },
+  });
+});
+
+function LocalScreen({ locale }: { locale: Locale }): JSX.Element {
+  const [ended, setEnded] = useState<Ending | null>(null);
+  useEffect(() => void ending.then(setEnded), []);
+  return ended ? <EndedScreen ending={ended} locale={locale} /> : <HomeScreen client={client} locale={locale} />;
 }
 
-mount((locale) => <HomeScreen client={client} locale={locale} />);
+mount((locale) => <LocalScreen locale={locale} />);

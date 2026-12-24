@@ -42,6 +42,10 @@ class LoopbackHostTest {
         val closed = LinkedBlockingQueue<Int>()
         private val text = StringBuilder()
 
+        fun next(): String? = texts.poll(3, TimeUnit.SECONDS)
+
+        fun end(): Int? = closed.poll(3, TimeUnit.SECONDS)
+
         override fun onText(socket: WebSocket, data: CharSequence, last: Boolean): CompletionStage<*>? {
             text.append(data)
             if (last) {
@@ -73,15 +77,22 @@ class LoopbackHostTest {
         HttpResponse.BodyHandlers.ofString(),
     )
 
-    private fun connect(
-        listener: Listener = Listener(),
-        token: String = host.token,
-        origin: String = host.origin,
-    ): WebSocket = client.newWebSocketBuilder()
+    private fun open(listener: Listener, origin: String = host.origin): WebSocket = client.newWebSocketBuilder()
         .header("Origin", origin)
-        .subprotocols("wasl", token)
+        .subprotocols("wasl")
         .buildAsync(URI(host.origin.replace("http", "ws") + "/wasl"), listener)
         .join()
+
+    private fun connect(listener: Listener = Listener(), token: String = host.token): WebSocket {
+        val socket = open(listener)
+        val nonce = "A".repeat(22)
+        socket.sendText(nonce, true).join()
+        val answer = listener.next().orEmpty()
+        val proof = PageProof(token, host.origin.removePrefix("http://"), answer.substringBefore('.'))
+        if (token == host.token) assertEquals(proof.answer(nonce), answer) else proof.answer(nonce)
+        socket.sendText(proof.ofPage(), true).join()
+        return socket
+    }
 
     private fun raw(request: String): String = Socket(InetAddress.getByName("127.0.0.1"), URI(host.origin).port).use {
         it.soTimeout = 3_000
@@ -98,7 +109,7 @@ class LoopbackHostTest {
         assertEquals("bridge", get("/bridge/").body())
         val policy = page.headers().firstValue("content-security-policy").get()
         assertTrue("default-src 'none'" in policy)
-        assertTrue("connect-src https://openrouter.ai https://plan.tensorpass.app ws://127.0.0.1:47760 " in policy)
+        assertTrue("connect-src ws://127.0.0.1:47760 " in policy)
         assertTrue(policy.endsWith(host.origin.replace("http", "ws")))
         assertEquals("no-store", page.headers().firstValue("cache-control").get())
         assertEquals("nosniff", page.headers().firstValue("x-content-type-options").get())
@@ -135,7 +146,7 @@ class LoopbackHostTest {
         assertEquals("مرحبا", next())
 
         assertTrue(host.post("أهلا"))
-        assertEquals("أهلا", listener.texts.poll(3, TimeUnit.SECONDS))
+        assertEquals("أهلا", listener.next())
     }
 
     @Test
@@ -152,21 +163,86 @@ class LoopbackHostTest {
         socket.sendText(long, true).join()
         assertEquals(long, next())
         host.post(long)
-        assertEquals(long, listener.texts.poll(3, TimeUnit.SECONDS))
+        assertEquals(long, listener.next())
     }
 
     @Test
-    fun refuses_a_socket_without_the_token_or_from_another_origin() {
-        listOf(
-            { connect(token = "wrong") },
-            { connect(origin = "https://evil.example") },
-            { connect(origin = "http://127.0.0.1:1") },
-        ).forEach { attempt ->
-            val error = assertFailsWith<CompletionException> { attempt() }
+    fun refuses_a_socket_from_another_origin() {
+        listOf("https://evil.example", "http://127.0.0.1:1").forEach { origin ->
+            val error = assertFailsWith<CompletionException> { open(Listener(), origin) }
             assertEquals(403, assertIs<WebSocketHandshakeException>(error.cause).response.statusCode())
         }
+    }
+
+    @Test
+    fun a_page_with_the_wrong_token_is_not_heard() {
+        val listener = Listener()
+
+        connect(listener, token = "wrong")
+
+        assertTrue(listener.end() != null)
         assertFalse(host.post("x"))
         assertNull(heard.poll())
+    }
+
+    @Test
+    fun a_page_without_a_proof_does_not_replace_the_real_one() {
+        val real = Listener()
+        connect(real)
+        assertEquals("opened", next())
+
+        connect(Listener(), token = "wrong")
+
+        assertTrue(host.post("hi"))
+        assertEquals("hi", real.next())
+        assertNull(heard.poll(200, TimeUnit.MILLISECONDS))
+    }
+
+    @Test
+    fun drops_a_long_message_before_the_proof() {
+        val listener = Listener()
+
+        open(listener).sendText("A".repeat(300), true)
+
+        assertTrue(listener.end() != null)
+    }
+
+    @Test
+    fun a_connection_has_a_limited_time_to_prove_itself() {
+        LoopbackHost({ null }, events, deadlineMs = 300).use { short ->
+            short.start()
+            Socket("127.0.0.1", URI(short.origin).port).use { slow ->
+                slow.soTimeout = 3_000
+                val output = slow.getOutputStream()
+                assertFailsWith<java.io.IOException> {
+                    repeat(30) {
+                        output.write('G'.code)
+                        Thread.sleep(50)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun a_proven_page_stays_after_the_deadline() {
+        val short = LoopbackHost({ null }, events, deadlineMs = 300).also { it.start() }
+        short.use {
+            val listener = Listener()
+            val socket = client.newWebSocketBuilder().header("Origin", short.origin).subprotocols("wasl")
+                .buildAsync(URI(short.origin.replace("http", "ws") + "/wasl"), listener).join()
+            val nonce = "A".repeat(22)
+            socket.sendText(nonce, true).join()
+            val proof = PageProof(short.token, short.origin.removePrefix("http://"), listener.next().orEmpty().substringBefore('.'))
+            proof.answer(nonce)
+            socket.sendText(proof.ofPage(), true).join()
+            assertEquals("opened", next())
+
+            Thread.sleep(500)
+
+            assertTrue(short.post("still here"))
+            assertEquals("still here", listener.next())
+        }
     }
 
     @Test
@@ -179,9 +255,9 @@ class LoopbackHostTest {
         connect(fresh)
 
         assertEquals("opened", next())
-        assertTrue(old.closed.poll(3, TimeUnit.SECONDS) != null)
+        assertEquals(4001, old.end())
         host.post("hi")
-        assertEquals("hi", fresh.texts.poll(3, TimeUnit.SECONDS))
+        assertEquals("hi", fresh.next())
         assertNull(heard.poll(200, TimeUnit.MILLISECONDS))
     }
 
@@ -216,7 +292,7 @@ class LoopbackHostTest {
 
         host.close()
 
-        assertTrue(listener.closed.poll(3, TimeUnit.SECONDS) != null)
+        assertTrue(listener.end() != null)
         assertFailsWith<java.io.IOException> { Socket("127.0.0.1", port).close() }
         assertFalse(host.post("x"))
     }
