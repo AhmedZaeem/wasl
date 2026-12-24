@@ -1,6 +1,7 @@
 package wasl.android
 
 import android.net.Uri
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import androidx.webkit.JavaScriptExecutionException
 import androidx.webkit.JavaScriptReplyProxy
@@ -33,4 +34,10 @@ internal class FakeRequest(private val address: String, private val mainFrame: B
     override fun hasGesture(): Boolean = false
     override fun getMethod(): String = "GET"
     override fun getRequestHeaders(): Map<String, String> = emptyMap()
+}
+
+@Suppress("DEPRECATION")
+internal class FakeCrash : RenderProcessGoneDetail() {
+    override fun didCrash(): Boolean = true
+    override fun rendererPriorityAtExit(): Int = 0
 }
