@@ -140,7 +140,7 @@ public class DemoActivity : ComponentActivity() {
 
     private fun change(say: Int, tool: String): List<ScriptStep> = listOf(
         ScriptStep.Say(getString(say)),
-        ScriptStep.Call(tool, JsonObject(emptyMap()), listOf(ScriptStep.Say(getString(R.string.say_kept)))),
+        ScriptStep.Call(tool, JsonObject(emptyMap()), listOf(ScriptStep.Say("\n\n" + getString(R.string.say_kept)))),
         ScriptStep.Say(getString(R.string.say_done)),
     )
 
