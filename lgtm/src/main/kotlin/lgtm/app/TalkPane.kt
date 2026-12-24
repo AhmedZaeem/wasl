@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import wasl.android.ChatPane
 
@@ -60,13 +60,9 @@ internal fun TalkPane(
         val hasRoom = maxHeight >= (SHORTEST * scale).dp
         val shownOffers = if (isOn && (hasRoom || !isTyping)) offers else emptyList()
         val shortest = ((if (isTyping) SHORTEST_TYPING else SHORTEST) * scale).dp
-        val content = @Composable { size: Modifier ->
-            Chat(talk, shownOffers, message, onMessage, isOn, onOpen, onSaveAnswer, footer, size)
-        }
-        if (maxHeight < shortest) {
-            Box(Modifier.verticalScroll(rememberScrollState())) { content(Modifier.height(shortest)) }
-        } else {
-            content(Modifier.fillMaxSize())
+        val height = max(maxHeight, shortest)
+        Box(Modifier.verticalScroll(rememberScrollState())) {
+            Chat(talk, shownOffers, message, onMessage, isOn, onOpen, onSaveAnswer, footer, Modifier.height(height))
         }
     }
 }

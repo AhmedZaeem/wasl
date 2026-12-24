@@ -2,12 +2,19 @@ package lgtm.app
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -20,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,6 +66,7 @@ class LgtmAppTest {
     private var today = LocalDate.of(2026, 12, 24)
     private lateinit var store: ProgressFile
     private lateinit var link: FakeLink
+    private var windowHeight by mutableStateOf(Dp.Infinity)
     private var model: LgtmViewModel? = null
     private val screen by lazy { StateRestorationTester(rule) }
 
@@ -74,7 +83,9 @@ class LgtmAppTest {
         progress: Progress = Progress(isWelcomed = true),
     ) {
         if (!file.exists()) runBlocking { ProgressFile(file).update { progress } }
-        screen.setContent { LgtmApp(remember { newModel(language) }) }
+        screen.setContent {
+            Box(Modifier.heightIn(max = windowHeight)) { LgtmApp(remember { newModel(language) }) }
+        }
         waitFor { model?.isReady == true }
         if (isOn) connect()
         if (open != null) open(open)
@@ -635,6 +646,20 @@ class LgtmAppTest {
         rule.onNodeWithText("Connect TensorPass").assertIsDisplayed()
         rule.onNode(hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithText("Send").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the message field keeps its focus when the window gets short`() {
+        start()
+        tapTab(Tab.COACH)
+        waitFor { model?.coach != null }
+        rule.onNode(hasSetTextAction()).performClick().assertIsFocused()
+
+        for (height in listOf(300.dp, 200.dp, Dp.Infinity)) {
+            rule.runOnUiThread { windowHeight = height }
+            rule.waitForIdle()
+            rule.onNode(hasSetTextAction()).assertIsFocused()
+        }
     }
 
     @Test
