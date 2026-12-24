@@ -50,6 +50,7 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **A card that leaves the screen is declined.** Rotating the phone does not count: the card opens again if the app keeps its `CardDesk` in a `ViewModel`.
 - **Approve appears only after the whole change was shown.** Until then the button is "Show the rest" and scrolls the card. Above a browser tab, or in landscape, a card can hide the new value.
 - **The covered-touch filter is on the whole sheet**, because Compose has no filter for one button.
+- **The hosted pages take a port only from `android-app://<host>`.** That is the origin a Chromium browser gives a message from an app it has checked against that host's `assetlinks.json`. An unchecked app gets no channel. The page cannot see which of the listed apps it is.
 - **`onRetry` is only a callback.** The app decides what to send again. Sending the same question shows it twice.
 - **A declined call is a `ToolFinished` with no `ToolStarted`.** The chat shows it as a row, so the text before and after it stays apart.
 - **The delete-key link opens only for `https://openrouter.ai/keys/` followed by one plain segment.**

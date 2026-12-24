@@ -21,10 +21,19 @@ function failureOf(error: unknown): { code: string; message: string } {
   return { code: failureCodeOf(error) ?? 'answer_interrupted', message };
 }
 
-export function startEngine(host: Host, init: Init, client: EngineClient): void {
+export interface Engine {
+  stop(): void;
+  restart(): void;
+}
+
+export function startEngine(host: Host, init: Init, client: EngineClient): Engine {
   let running: { turnId: string; stop: AbortController } | null = null;
 
-  const postState = (): void => host.post('state', describe(client.state));
+  const postState = (): void => {
+    if (host.isOpen) {
+      host.post('state', describe(client.state));
+    }
+  };
 
   const answer = async (ask: Ask, signal: AbortSignal): Promise<void> => {
     const { turnId } = ask;
@@ -128,4 +137,13 @@ export function startEngine(host: Host, init: Init, client: EngineClient): void 
   host.on(obey);
   client.subscribe(postState);
   postState();
+
+  const stop = (): void => running?.stop.abort();
+  return {
+    stop,
+    restart: () => {
+      stop();
+      postState();
+    },
+  };
 }
