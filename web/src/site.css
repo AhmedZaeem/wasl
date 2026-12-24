@@ -16,6 +16,17 @@ body {
   text-align: center;
 }
 
+.wasl-back {
+  display: block;
+  margin: 0 auto 24px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: CanvasText;
+  color: Canvas;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .aic-web:not(:has(.aic-web-button)) {
   display: none;
 }

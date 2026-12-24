@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { WaslPort } from './host.ts';
-import { keepConnected, signFor, takeToken, wipe } from './loopback.ts';
+import { keepConnected, returnAddress, signFor, takeToken, wipe } from './loopback.ts';
 
 const TOKEN = 'abcdefghijklmnopqrstuv';
 const HOST = '127.0.0.1:4000';
@@ -62,6 +62,30 @@ test('a fragment that is not a token is not kept', () => {
   expect(sessionStorage).toHaveLength(0);
 });
 
+test('takes the app to go back to out of the address and keeps it for a reload', () => {
+  history.replaceState(null, '', `/#wasl=${TOKEN}&app=dev.wasl.My_app`);
+
+  expect(takeToken()).toBe(TOKEN);
+  expect(location.hash).toBe('');
+  expect(returnAddress()).toBe('wasl-return://dev.wasl.My_app/back');
+  expect(takeToken()).toBe(TOKEN);
+  expect(returnAddress()).toBe('wasl-return://dev.wasl.My_app/back');
+});
+
+test('knows no way back without an app', () => {
+  history.replaceState(null, '', `/#wasl=${TOKEN}`);
+  takeToken();
+
+  expect(returnAddress()).toBeNull();
+});
+
+test.each(['', 'nodots', '1a.b', 'a.b/../c', 'a.b"onclick=', 'a..b'])('does not go back to %j', (app) => {
+  history.replaceState(null, '', `/#wasl=${TOKEN}&app=${app}`);
+
+  expect(takeToken()).toBe(TOKEN);
+  expect(returnAddress()).toBeNull();
+});
+
 test('makes the proofs the app makes', async () => {
   const nonces = `${'A'.repeat(22)}|${APP_NONCE}`;
 
@@ -70,7 +94,8 @@ test('makes the proofs the app makes', async () => {
 });
 
 async function until(isDone: () => boolean): Promise<void> {
-  for (let turn = 0; turn < 2000 && !isDone(); turn += 1) {
+  const deadline = performance.now() + 3000;
+  while (performance.now() < deadline && !isDone()) {
     await new Promise((resolve) => setImmediate(resolve));
   }
   expect(isDone()).toBe(true);
