@@ -2,10 +2,12 @@ import type { WalletHost } from '@tensorpass/aiconnect';
 import { expect, test } from 'vitest';
 import { FakeClient, FakeSession } from '../test/fakeClient.ts';
 import { FakePort, settle } from '../test/fakePort.ts';
+import { appOrigins } from './appOrigins.ts';
 import { SheetLink } from './sheetLink.ts';
 
 const LOOK = { name: 'look', description: 'Reads', inputSchema: { type: 'object' } };
-const ORIGIN = 'https://wasl.example';
+const ORIGIN = 'android-app://wasl.example/app.lgtm';
+const ORIGINS = appOrigins('wasl.example', ['app.azma', 'app.lgtm']);
 
 class SheetClient extends FakeClient {
   walletHost: WalletHost | null = null;
@@ -16,7 +18,7 @@ const offer = (origin: string, ...ports: FakePort[]): MessageEvent => (
 );
 
 const open = (client = new SheetClient()): { client: SheetClient; link: SheetLink; port: FakePort } => {
-  const link = new SheetLink(client, ORIGIN);
+  const link = new SheetLink(client, ORIGINS);
   const port = new FakePort();
   link.accept(offer(ORIGIN, port));
   return { client, link, port };
@@ -37,11 +39,13 @@ test('hands over the first init and answers it with the state', async () => {
   expect(port.of('state')).toMatchObject([{ status: 'connected', account: 'openrouter' }]);
 });
 
-test('ignores a port from another origin', async () => {
-  const link = new SheetLink(new SheetClient(), ORIGIN);
+test.each([
+  'https://evil.example', 'https://wasl.example', 'android-app://wasl.example/app.evil', 'android-app://evil.example/app.lgtm',
+])('ignores a port from %s', async (origin) => {
+  const link = new SheetLink(new SheetClient(), ORIGINS);
   const port = new FakePort();
 
-  link.accept(offer('https://evil.example', port));
+  link.accept(offer(origin, port));
   port.receive('init', { system: 'x', tools: [LOOK] });
   await settle();
 
@@ -50,7 +54,7 @@ test('ignores a port from another origin', async () => {
 });
 
 test('ignores a message without a port', () => {
-  const link = new SheetLink(new SheetClient(), ORIGIN);
+  const link = new SheetLink(new SheetClient(), ORIGINS);
 
   expect(() => link.accept(offer(ORIGIN))).not.toThrow();
 });
@@ -69,7 +73,7 @@ test('says which wallet answers when the state changes', () => {
 
 test('keeps quiet about a state change while no app is linked', () => {
   const client = new SheetClient();
-  void new SheetLink(client, ORIGIN);
+  void new SheetLink(client, ORIGINS);
 
   expect(() => client.change({ status: 'checking' })).not.toThrow();
 });
@@ -109,7 +113,7 @@ test('declined_sheet_call_tells_model', async () => {
 });
 
 test('fails a tool call while no app is linked', async () => {
-  const link = new SheetLink(new SheetClient(), ORIGIN);
+  const link = new SheetLink(new SheetClient(), ORIGINS);
 
   await expect(link.tools.callTool('look', {}, { callId: 'c1' })).rejects.toThrow('channel_lost');
 });

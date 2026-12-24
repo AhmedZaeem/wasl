@@ -63,6 +63,7 @@ async function buildSite(): Promise<void> {
       ...shared.define,
       SDK_VERSION: JSON.stringify(await sdkVersion()),
       SITE_KEY: config.siteKey ? JSON.stringify(config.siteKey) : 'undefined',
+      ANDROID_PACKAGES: JSON.stringify(config.packages),
       OPENROUTER_MODEL: config.model ? JSON.stringify(config.model) : 'undefined',
     },
   });

@@ -10,7 +10,7 @@ export class SheetLink {
   readonly ready: Promise<Init>;
   private readonly link = new HostLink();
   private readonly client: SheetClient;
-  private readonly origin: string;
+  private readonly origins: readonly string[];
   private init: Init | null = null;
   private turn = 0;
 
@@ -26,9 +26,9 @@ export class SheetLink {
     ),
   };
 
-  constructor(client: SheetClient, origin: string) {
+  constructor(client: SheetClient, origins: readonly string[]) {
     this.client = client;
-    this.origin = origin;
+    this.origins = origins;
     this.ready = new Promise((resolve) => {
       this.link.onInit((init) => {
         this.init = init;
@@ -41,7 +41,7 @@ export class SheetLink {
 
   accept(event: MessageEvent): void {
     const port = event.ports[0];
-    if (event.origin === this.origin && port) {
+    if (port && this.origins.includes(event.origin)) {
       this.init = null;
       this.link.attach(port as unknown as WaslPort);
     }

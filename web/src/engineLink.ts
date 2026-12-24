@@ -5,12 +5,12 @@ import type { WaslPort } from './host.ts';
 
 export class EngineLink {
   private readonly link = new HostLink();
-  private readonly origin: string;
+  private readonly origins: readonly string[];
   private readonly about: { sdk: string; webview: string };
   private engine: Engine | null = null;
 
-  constructor(client: EngineClient, origin: string, about: { sdk: string; webview: string }) {
-    this.origin = origin;
+  constructor(client: EngineClient, origins: readonly string[], about: { sdk: string; webview: string }) {
+    this.origins = origins;
     this.about = about;
     this.link.onInit((init) => {
       if (this.engine) {
@@ -23,7 +23,7 @@ export class EngineLink {
 
   accept(event: MessageEvent): void {
     const port = event.ports[0];
-    if (event.origin === this.origin && port) {
+    if (port && this.origins.includes(event.origin)) {
       this.engine?.stop();
       this.link.attach(port as unknown as WaslPort);
       this.link.greet(this.about);
