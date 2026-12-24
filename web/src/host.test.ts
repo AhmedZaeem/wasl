@@ -114,3 +114,25 @@ test('a new port fails what the old one left open', async () => {
 test('a request without a channel is refused', async () => {
   await expect(new HostLink().request('toolCall', {})).rejects.toThrow('channel_lost');
 });
+
+test('a ping of this epoch gets its pong at once, and nothing else hears it', async () => {
+  const { port, host } = await connected();
+  const heard = vi.fn();
+  host.on(heard);
+
+  port.receive('ping', { id: 7 });
+  port.receive('ping', { id: 8, epoch: 'e0' });
+
+  expect(port.of('pong')).toEqual([{ v: 1, type: 'pong', epoch: 'e1', id: 7 }]);
+  expect(heard).not.toHaveBeenCalled();
+});
+
+test('a ping before init gets no answer', () => {
+  const link = new HostLink();
+  const port = new FakePort();
+  link.attach(port);
+
+  port.receive('ping', { id: 1 });
+
+  expect(port.sent).toEqual([]);
+});
