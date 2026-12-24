@@ -1,6 +1,7 @@
+import type { ConnectionState } from '@tensorpass/aiconnect';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FakeClient, FakeSession } from '../test/fakeClient.ts';
-import { keepSearching } from './walletSearch.ts';
+import { giveWay, keepSearching } from './walletSearch.ts';
 
 let visibility: DocumentVisibilityState;
 let looks: number;
@@ -44,9 +45,9 @@ test('looks for the wallet again after the visitor is back', () => {
   start();
   comeBack();
 
-  vi.advanceTimersByTime(1_000);
+  vi.advanceTimersByTime(500);
   expect(looks).toBe(1);
-  vi.advanceTimersByTime(2_000);
+  vi.advanceTimersByTime(1_000);
   expect(looks).toBe(2);
 });
 
@@ -61,7 +62,7 @@ test('looks for nothing before the visitor leaves the page', () => {
 test('stops once the wallet is there', () => {
   const client = start();
   comeBack();
-  vi.advanceTimersByTime(1_000);
+  vi.advanceTimersByTime(500);
 
   client.change({ status: 'connected', providerName: 'Claude', model: 'm', session: new FakeSession() });
   vi.advanceTimersByTime(60_000);
@@ -84,7 +85,7 @@ test('a second return starts one search, not two', () => {
   comeBack();
   comeBack();
 
-  vi.advanceTimersByTime(1_000);
+  vi.advanceTimersByTime(500);
 
   expect(looks).toBe(1);
 });
@@ -99,4 +100,80 @@ test('gives up once the wallet has dropped the session', () => {
 
   expect(before).toBeGreaterThan(10);
   expect(looks).toBe(before);
+});
+
+const CONNECTED = { status: 'connected', providerName: 'Claude', model: 'm', session: new FakeSession() } as const;
+
+class FakeChannel extends EventTarget {
+  static readonly open = new Set<FakeChannel>();
+
+  constructor() {
+    super();
+    FakeChannel.open.add(this);
+  }
+
+  postMessage(data: unknown): void {
+    [...FakeChannel.open].filter((other) => other !== this)
+      .forEach((other) => other.dispatchEvent(new MessageEvent('message', { data })));
+  }
+
+  close(): void {
+    FakeChannel.open.delete(this);
+  }
+}
+
+const secondCopy = (state?: ConnectionState): { client: FakeClient; left: () => number } => {
+  const client = new FakeClient();
+  if (state) {
+    client.state = state;
+  }
+  const onLeft = vi.fn();
+  stops.push(giveWay(client, onLeft));
+  return { client, left: () => onLeft.mock.calls.length };
+};
+
+const countFreezes = (): (() => number) => {
+  const onFreeze = vi.fn();
+  document.addEventListener('freeze', onFreeze);
+  stops.push(() => document.removeEventListener('freeze', onFreeze));
+  return () => onFreeze.mock.calls.length;
+};
+
+test('the second copy lets go of the wallet when the visitor is back on the first', () => {
+  vi.stubGlobal('BroadcastChannel', FakeChannel);
+  const freezes = countFreezes();
+  const copy = secondCopy(CONNECTED);
+  start();
+  expect(freezes()).toBe(0);
+
+  comeBack();
+
+  expect(freezes()).toBe(1);
+  expect(copy.left()).toBe(1);
+});
+
+test('the second copy first finishes meeting the wallet', () => {
+  vi.stubGlobal('BroadcastChannel', FakeChannel);
+  const freezes = countFreezes();
+  const copy = secondCopy();
+  start();
+  comeBack();
+  expect(freezes()).toBe(0);
+
+  copy.client.change(CONNECTED);
+
+  expect(freezes()).toBe(1);
+  expect(copy.left()).toBe(1);
+});
+
+test('the second copy lets go once', () => {
+  vi.stubGlobal('BroadcastChannel', FakeChannel);
+  const copy = secondCopy(CONNECTED);
+  start();
+
+  comeBack();
+  comeBack();
+  copy.client.change({ status: 'noWallet' });
+
+  expect(copy.left()).toBe(1);
 });
