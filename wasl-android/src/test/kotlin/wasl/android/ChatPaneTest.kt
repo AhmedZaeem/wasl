@@ -165,6 +165,9 @@ class ChatPaneTest {
     fun `an irreversible tool runs after a long press`() {
         val tool = Eraser(irreversible = true)
         val controller = scripted(tool)
+        rule.onNodeWithText("Show the rest").performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
         rule.onNodeWithTag(APPROVE_TAG).performTouchInput { click() }
         rule.waitForIdle()
         assertEquals(0, tool.runs)
