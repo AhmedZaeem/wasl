@@ -10,6 +10,8 @@ import java.security.MessageDigest
 internal const val WALLET_PACKAGE = "app.tensorpass.aiwallet"
 private const val WALLET_CERTIFICATE = "3441bbcf11efe63c7392e68782cd64ec3928e2364461f8a6cf65ba1616d7c8f1"
 
+internal fun walletAddress(address: String, app: String): String = "$address&app=$app"
+
 internal fun walletIntent(address: String): Intent {
     val link = "https://tensorpass.app/open".toUri().buildUpon().appendQueryParameter("url", address).build()
     return Intent(Intent.ACTION_VIEW, link).setPackage(WALLET_PACKAGE)

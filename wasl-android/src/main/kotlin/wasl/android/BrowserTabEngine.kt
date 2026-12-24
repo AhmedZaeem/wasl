@@ -56,7 +56,11 @@ public class BrowserTabEngine private constructor(
         launch = { intent -> host?.launcher?.launch(intent) },
         intentFor = { browser, session -> tabIntent(address(), browser, session).keepingAwake(context) },
     )
-    private val wallet = WalletBrowser(context.applicationContext, ::startFromScreen, ::address)
+    private val wallet = WalletBrowser(
+        context = context.applicationContext,
+        launch = ::startFromScreen,
+        address = { walletAddress(address(), context.packageName) },
+    )
     private val route = if (site == null && chosen == null) WalletFirst(wallet, browser) else null
     private val local: LocalTabBrowser? = if (site == null) {
         val pages = LocalPages(context.applicationContext.assets)
