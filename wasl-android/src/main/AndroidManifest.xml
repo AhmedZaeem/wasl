@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -12,5 +13,10 @@
     <application
         android:dataExtractionRules="@xml/wasl_data_extraction_rules"
         android:fullBackupContent="@xml/wasl_backup_rules"
-        android:usesCleartextTraffic="false" />
+        android:usesCleartextTraffic="false">
+        <service
+            android:name="androidx.browser.customtabs.PostMessageService"
+            android:exported="true"
+            tools:ignore="ExportedService" />
+    </application>
 </manifest>

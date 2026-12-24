@@ -17,7 +17,10 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 | Another window covers the card | Touches are dropped while the sheet is covered | `ApprovalSheetTest` checks the setting. No overlay was tried |
 | A saved row is changed or moved | AES-256-GCM with the row's place as associated data. The row then reads as missing | `KeystoreSealedStoreTest`, `KeystoreOnDeviceTest` |
 | Provider text reaches the user as an error | Unknown codes show one general message | `WaslStringsTest` |
-| Someone changes the hosted page | Writes still need the Kotlin card | `SheetSessionTest` |
+| Someone changes the hosted page | Writes still need the Kotlin card | `SheetSessionTest`, `SheetChannelTest` |
+| Another site gets the sheet's channel | The browser must confirm the site is linked to the app, the channel names its target origin, and messages marked with another origin are dropped | `SheetChannelTest`. The refusal was tried on an emulator |
+| The sheet goes to another page | The channel ends at once and the next page starts with a new epoch | `SheetChannelTest` |
+| A sheet card is answered while the app is hidden | It is declined when the app is hidden or has less than 240 dp above the tab | `SheetChannelTest` |
 
 ## Limits
 
@@ -28,5 +31,7 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 - `KeystoreSealedStore` has run only on an emulator, where the key was held in software. StrongBox and its fallback have unit tests only.
 - `KeystoreSealedStore` does not hide how many rows there are, and it cannot tell that a row was put back to an older version.
 - A covered sheet drops touches only when the window above covers the finger. Partly covered windows are not refused.
-- The sheet's message channel needs a verified domain and has not been tried.
+- The sheet's message channel needs a linked domain and has not been tried. Only the refusal for an unlinked one has.
+- `PostMessageService` is exported, because the browser binds to it. Other apps can bind too, but need the binder of the open session to send anything.
+- Older browsers do not say which origin a message came from. The channel's target origin is then the only check.
 - No independent review has been done.

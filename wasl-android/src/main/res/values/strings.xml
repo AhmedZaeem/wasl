@@ -17,6 +17,11 @@
     <string name="wasl_failure_sign_in_cancelled">Sign-in was cancelled.</string>
     <string name="wasl_failure_sign_in_lost">Sign-in didn\'t finish. Try again.</string>
     <string name="wasl_failure_sign_in_failed">Sign-in failed. Try again.</string>
+    <string name="wasl_failure_browser_missing">No browser on this phone can open the chat. Install Chrome.</string>
+    <string name="wasl_failure_sheet_not_partial">The chat leaves no room for the app. Hold the phone upright, leave split screen, or use Chrome.</string>
+    <string name="wasl_failure_site_not_linked">The chat page isn\'t linked to this app.</string>
+    <string name="wasl_failure_channel_lost">The chat lost its link to the app. Close it and open it again.</string>
+    <string name="wasl_failure_page_failed">The chat page didn\'t load. Check your connection.</string>
     <string name="wasl_failure_other">Something went wrong. Try again.</string>
 
     <string name="wasl_you_said">You: %1$s</string>
