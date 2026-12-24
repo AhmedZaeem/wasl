@@ -15,15 +15,17 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | --- | --- |
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
-| `:wasl-android` | Not started |
+| `:wasl-android` | Covered WebView engine and sign-in. No sheet, chat, approval or storage yet |
 | Azma, LGTM | Not started |
-| 16 checks on a real phone | None run, see [SPIKE.md](docs/SPIKE.md) |
+| 16 checks on a real phone | None run. 6 passed on an emulator, see [SPIKE.md](docs/SPIKE.md) |
 
-Nothing here has run on Android yet.
+Nothing here has run on a real phone yet.
 
 ## Layout
 
 - `wasl-core`: the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
+- `wasl-android`: the locked WebView, the bridge, sign-in and the Compose surface.
+- `spike`: a debug app for the checks in SPIKE.md.
 - `web/src/engine.ts`: runs the SDK inside the WebView.
 - `web/src/sheet.tsx`, `web/src/home.tsx`: the pages hosted on your domain.
 - `web/contract`: tests of the SDK behaviour Wasl relies on. Run them before moving to another SDK version.
@@ -39,6 +41,12 @@ npm ci --ignore-scripts
 npm test
 npm run check
 npm run build:engine
+```
+
+The Android modules need SDK platform 37.1, its path in `local.properties`, and `npm ci` done in `web`:
+
+```bash
+./gradlew :wasl-android:testDebugUnitTest lintDebug assembleDebug
 ```
 
 The hosted pages need your own settings:
