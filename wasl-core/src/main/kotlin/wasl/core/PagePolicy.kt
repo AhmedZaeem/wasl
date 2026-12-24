@@ -25,7 +25,6 @@ public class PagePolicy(hasSiteKey: Boolean) {
         private val WALLET_PORTS = 47760..47769
 
         fun loopback(socket: String): String {
-            val hosts = listOf(OPENROUTER, TENSORPASS).map { "https://${it.host}" }
             val wallet = WALLET_PORTS.map { "ws://127.0.0.1:$it" }
             return listOf(
                 "default-src 'none'",
@@ -36,7 +35,7 @@ public class PagePolicy(hasSiteKey: Boolean) {
                 "base-uri 'none'",
                 "form-action 'none'",
                 "frame-ancestors 'none'",
-                "connect-src ${(hosts + wallet + socket).joinToString(" ")}",
+                "connect-src ${(wallet + socket).joinToString(" ")}",
             ).joinToString("; ")
         }
 
