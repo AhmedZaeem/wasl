@@ -7,7 +7,8 @@
         <activity
             android:name=".DemoActivity"
             android:exported="true"
-            android:label="Wasl demo">
+            android:label="Wasl demo"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
