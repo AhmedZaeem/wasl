@@ -66,6 +66,7 @@ import wasl.core.OpenCard
 
 internal const val APPROVE_TAG = "wasl_approve"
 internal const val HOLD_MS = 1_500
+internal const val HOLD_FILL_ALPHA = 0.25f
 private const val ARM_MS = 500L
 
 @Composable
@@ -185,7 +186,8 @@ private fun HoldButton(isEnabled: Boolean, onHeld: () -> Unit) {
             .drawBehind {
                 val width = size.width * progress
                 val start = if (direction == LayoutDirection.Rtl) size.width - width else 0f
-                drawRect(colors.error.copy(alpha = 0.4f), Offset(start, 0f), Size(width, size.height))
+                drawRect(colors.error.copy(alpha = HOLD_FILL_ALPHA), Offset(start, 0f), Size(width, size.height))
+                drawRect(colors.error, Offset(start, size.height - HOLD_LINE.toPx()), Size(width, HOLD_LINE.toPx()))
             }
             .testTag(APPROVE_TAG)
             .semantics(mergeDescendants = true) {
@@ -233,6 +235,7 @@ private fun HoldButton(isEnabled: Boolean, onHeld: () -> Unit) {
     }
 }
 
+private val HOLD_LINE = 4.dp
 private val HOLD_PADDING = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
 
 internal fun TextStyle.byContent(): TextStyle = copy(textDirection = TextDirection.Content)
