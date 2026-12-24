@@ -2,7 +2,8 @@
 
 24 December 2026, on Linux.
 
-- **`:wasl-core`:** 128 JUnit tests.
+- **`:wasl-core`:** 130 JUnit tests.
+- **`:lgtm-core`:** 59 JUnit tests. Two of the challenges are compiled and run in their broken and fixed forms. The other two code challenges were only read.
 - **`:wasl-android`:** 104 JUnit tests, on Robolectric at API 36 where they need Android.
 - **`KeystoreSealedStore` on an emulator**, Android 17: 5 tests with the real Keystore. The key was held in software.
 - **Chat, approval card and account screen on the same emulator**, with `ScriptedAiEngine` and the real `ToolHost`: Arabic and English in light and dark, Arabic light and English dark at 200% font. An approval, a hold in progress, a decline.
