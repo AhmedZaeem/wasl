@@ -35,7 +35,10 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout'] });
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 test('takes the token out of the address and keeps it for a reload', () => {
   history.replaceState(null, '', `/bridge/#wasl=${TOKEN}`);
@@ -120,7 +123,7 @@ test('gives a port once the app proved itself, and carries both ways', async () 
   sockets[0]?.says('in');
   ports[0]?.postMessage('out');
 
-  const [nonce, proof, message] = sockets[0]?.sent ?? [];
+  const [nonce, proof, , message] = sockets[0]?.sent ?? [];
   expect(nonce).toMatch(/^[\w-]{22}$/);
   expect(proof).toBe(await signFor(TOKEN, `page|${HOST}|${nonce}|${APP_NONCE}`));
   expect(message).toBe('out');
@@ -171,13 +174,13 @@ test('trades the token of the address for one that was never sent', async () => 
 
   const kept = await signFor(TOKEN, `next|${HOST}|${nonce}|${APP_NONCE}`);
   expect(sessionStorage.getItem('wasl.token')).toBe(kept);
-  expect(sockets[0]?.sent.slice(2)).toEqual(['kept']);
+  expect(sockets[0]?.sent.slice(2)).toEqual(['kept', 'shown']);
   expect(ports).toHaveLength(1);
 
   retry();
   await prove('proven', 'an-older-token', kept);
   expect(resumed).toHaveLength(1);
-  expect(sockets[1]?.sent).toHaveLength(2);
+  expect(sockets[1]?.sent).not.toContain('kept');
 });
 
 test('asks with a new nonce each time', () => {
@@ -187,6 +190,43 @@ test('asks with a new nonce each time', () => {
   sockets[1]?.opens();
 
   expect(sockets[0]?.sent[0]).not.toBe(sockets[1]?.sent[0]);
+});
+
+function turns(visibility: DocumentVisibilityState): void {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility);
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+test('tells the app whether the page is visible once it is proven, and on each change', async () => {
+  const page = connected();
+  turns('hidden');
+  await page.prove();
+  const { sent } = page.sockets[0] as FakeSocket;
+  expect(sent.slice(2)).toEqual(['hidden']);
+
+  turns('visible');
+
+  expect(sent.slice(2)).toEqual(['hidden', 'shown']);
+});
+
+test('tells a renewed app after it kept the token', async () => {
+  const page = connected();
+  turns('visible');
+  await page.prove('renew');
+
+  expect((page.sockets[0] as FakeSocket).sent.slice(2)).toEqual(['kept', 'shown']);
+});
+
+test('says nothing on a socket that was lost', async () => {
+  const page = connected();
+  await page.prove();
+  const { sent } = page.sockets[0] as FakeSocket;
+  page.retry();
+  const before = sent.length;
+
+  turns('hidden');
+
+  expect(sent).toHaveLength(before);
 });
 
 test('goes on a second after the socket was lost', async () => {

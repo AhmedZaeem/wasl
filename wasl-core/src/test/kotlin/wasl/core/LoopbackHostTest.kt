@@ -28,6 +28,7 @@ class LoopbackHostTest {
     private val events = object : LoopbackEvents {
         override fun opened() = heard.put("opened")
         override fun message(text: String) = heard.put(text)
+        override fun visible(isVisible: Boolean) = heard.put("visible $isVisible")
         override fun closed() = heard.put("closed")
     }
     private val pages = mapOf("/index.html" to "home", "/bridge/index.html" to "bridge")
@@ -162,6 +163,18 @@ class LoopbackHostTest {
 
         assertTrue(host.post("أهلا"))
         assertEquals("أهلا", listener.next())
+    }
+
+    @Test
+    fun tells_whether_the_page_is_visible_apart_from_its_messages() {
+        val page = connect()
+        assertEquals("opened", next())
+
+        page.say("hidden")
+        page.say("hi")
+        page.say("shown")
+
+        assertEquals(listOf("visible false", "hi", "visible true"), List(3) { next() })
     }
 
     @Test

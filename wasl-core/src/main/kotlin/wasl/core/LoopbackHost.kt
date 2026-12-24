@@ -17,6 +17,7 @@ public class PageFile(public val type: String, public val body: ByteArray)
 public interface LoopbackEvents {
     public fun opened()
     public fun message(text: String)
+    public fun visible(isVisible: Boolean) {}
     public fun closed()
 }
 
@@ -122,11 +123,17 @@ public class LoopbackHost internal constructor(
         threads.execute(opened::write)
         if (isProven(opened) && deadline.cancel(false) && replacePage(opened)) {
             events.opened()
-            opened.read { text -> if (isCurrent(opened)) events.message(text) }
+            opened.read { text -> if (isCurrent(opened)) tell(text) }
             val wasCurrent = synchronized(lock) { (page === opened).also { if (it) page = null } }
             if (wasCurrent) events.closed()
         }
         opened.close()
+    }
+
+    private fun tell(text: String) = when (text) {
+        "shown" -> events.visible(true)
+        "hidden" -> events.visible(false)
+        else -> events.message(text)
     }
 
     private fun isProven(opened: PageSocket): Boolean {
