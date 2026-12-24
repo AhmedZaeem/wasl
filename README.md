@@ -17,7 +17,7 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
 | `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The sheet has not talked to a hosted page yet |
 | `:lgtm-core` | Challenges, grading, week plan, tools and demo script. Tested on the JVM |
-| LGTM app | Not started |
+| `:lgtm` | Demo app: 5 challenges, week plan and a scripted talk. No account and no network. The real mode is not started |
 | Azma | On hold |
 | 16 checks on a real phone | None run. 6 passed on an emulator, see [SPIKE.md](docs/SPIKE.md) |
 
@@ -28,6 +28,7 @@ Nothing here has run on a real phone yet.
 - `wasl-core`: the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
 - `wasl-android`: the locked WebView, the bridge, sign-in, the Compose chat, approval card and account screen, the browser sheet, their Arabic and English text, and the Keystore storage.
 - `lgtm-core`: the rules of LGTM, a daily code challenge. Pure Kotlin.
+- `lgtm`: the LGTM demo app, in English and Arabic.
 - `spike`: a debug app for the checks in SPIKE.md, and a demo of the screens that needs no account.
 - `web/src/engine.ts`: runs the SDK inside the WebView.
 - `web/src/sheet.tsx`, `web/src/home.tsx`: the pages hosted on your domain.
@@ -49,7 +50,7 @@ npm run build:engine
 The Android modules need SDK platform 37.1, its path in `local.properties`, and `npm ci` done in `web`:
 
 ```bash
-./gradlew :wasl-android:testDebugUnitTest lintDebug assembleDebug
+./gradlew :wasl-android:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug
 ```
 
 The storage test needs an emulator or a phone:
@@ -69,7 +70,23 @@ npm run build:site
 
 `web/dist/site` then holds the pages, `assetlinks.json` and a `_headers` file in the format Netlify reads. Another host needs the same headers in its own format.
 
-## LGTM and the answer key
+## LGTM
+
+A daily code challenge. The app shows a short piece of code, you tap the lines with the problem, and the score comes at once. One challenge is a design question that you answer in the talk.
+
+<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with lines 7 and 8 picked, and a message that they are the wrong lines"> <img src="docs/images/lgtm-approval-ar-dark.png" width="270" alt="An Arabic card asking to approve a change to the week plan, in the dark theme">
+
+This is a demo. The answers in the talk are scripted and no AI is connected. The app has no internet permission.
+
+To run it, connect a phone or an emulator with Android 10 or newer:
+
+```bash
+./gradlew :lgtm:installDebug
+```
+
+Then open LGTM from the launcher. It follows the language and theme of the phone.
+
+### The answer key
 
 The app grades lines without a network. The model does not get the answer key until `reveal_issue` runs, but it does see the code and may find the problem on its own. Its instructions tell it to keep quiet, which is a request and not a guarantee. In a design challenge the model has the rubric from the start, because it has to match it against what the user wrote.
 
