@@ -7,6 +7,7 @@ export interface WaslPort {
 }
 
 export interface Host {
+  readonly isOpen: boolean;
   post(type: PageType, fields: object): void;
   request<T>(type: RequestType, fields: object, signal?: AbortSignal): Promise<T>;
   on(handler: (message: HostMessage) => void): void;
@@ -38,6 +39,10 @@ export class HostLink implements Host {
   private readonly waiting = new Map<number, Waiting>();
   private readonly handlers: ((message: HostMessage) => void)[] = [];
   private readonly initHandlers: ((init: Init) => void)[] = [];
+
+  get isOpen(): boolean {
+    return this.epoch !== null;
+  }
 
   attach(port: WaslPort): void {
     if (this.port) {
@@ -112,6 +117,8 @@ export class HostLink implements Host {
       return;
     } else if (message.type === 'reply') {
       this.settle(message);
+    } else if (message.type === 'ping') {
+      this.post('pong', { id: message.id });
     } else {
       this.handlers.forEach((handler) => handler(message));
     }

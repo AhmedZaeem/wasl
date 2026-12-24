@@ -1,7 +1,7 @@
 import { LOCAL_CONNECT_SOURCES } from '@tensorpass/aiconnect/local-connection';
 
 export interface HostedConfig {
-  siteKey: string;
+  siteKey?: string;
   model?: string;
   packages: string[];
   fingerprints: string[];
@@ -45,12 +45,8 @@ function listOf(value: string | undefined, shape: RegExp, name: string): string[
 }
 
 export function readConfig(env: Record<string, string | undefined>): HostedConfig {
-  const siteKey = env.WASL_SITE_KEY?.trim();
-  if (!siteKey) {
-    throw new Error('WASL_SITE_KEY is missing');
-  }
   return {
-    siteKey,
+    siteKey: env.WASL_SITE_KEY?.trim() || undefined,
     model: env.WASL_OPENROUTER_MODEL?.trim() || undefined,
     packages: listOf(env.WASL_ANDROID_PACKAGES, PACKAGE, 'WASL_ANDROID_PACKAGES'),
     fingerprints: listOf(env.WASL_CERT_FINGERPRINTS, FINGERPRINT, 'WASL_CERT_FINGERPRINTS'),
@@ -62,6 +58,7 @@ export function headersFile(): string {
   const blocks: [string, string, string[]][] = [
     ['/', site, []],
     ['/sheet/*', site, []],
+    ['/bridge/*', site, []],
     ['/assets/wasl/*', RETURN_POLICY, []],
     ['/static/*', site, []],
     ['/.well-known/assetlinks.json', RETURN_POLICY, ['Content-Type: application/json']],
@@ -73,6 +70,24 @@ export function headersFile(): string {
     '  X-Content-Type-Options: nosniff',
     ...extra.map((header) => `  ${header}`),
   ].join('\n')).join('\n\n') + '\n';
+}
+
+function apacheFile(policy: string, extra: string[]): string {
+  return [
+    ...extra,
+    `Header always set Content-Security-Policy "${policy}"`,
+    'Header always set Referrer-Policy "no-referrer"',
+    'Header always set X-Content-Type-Options "nosniff"',
+    'Header always set Cache-Control "no-cache"',
+  ].join('\n') + '\n';
+}
+
+export function apacheFiles(): Record<string, string> {
+  return {
+    '.htaccess': apacheFile(sitePolicy(), ['Options -Indexes']),
+    'assets/wasl/.htaccess': apacheFile(RETURN_POLICY, []),
+    '.well-known/.htaccess': apacheFile(RETURN_POLICY, ['AddType application/json .json']),
+  };
 }
 
 export function assetLinks({ packages, fingerprints }: Pick<HostedConfig, 'packages' | 'fingerprints'>): AssetLink[] {

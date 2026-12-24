@@ -31,6 +31,8 @@ The demo app, the storage, the locked WebView and the browser sheet ran on one p
 - `lgtm`: the LGTM demo app, in English and Arabic.
 - `spike`: a debug app for the checks in SPIKE.md, and a demo of the screens that needs no account.
 - `web/src/engine.ts`: runs the SDK inside the WebView.
+- `web/src/bridge.tsx`: runs the same engine in a browser tab, so the answers can come from the wallet.
+- `web/src/local.tsx`: the same page served by the app itself on the phone, with no website.
 - `web/src/sheet.tsx`, `web/src/home.tsx`: the pages hosted on your domain.
 - `web/contract`: tests of the SDK behaviour Wasl relies on. Run them before moving to another SDK version.
 
@@ -59,7 +61,7 @@ The storage test needs an emulator or a phone:
 ./gradlew :wasl-android:connectedDebugAndroidTest
 ```
 
-The hosted pages need your own settings:
+The hosted pages need your own settings. `WASL_SITE_KEY` is optional: without it there are no free answers and no TensorPass plan, but the wallet still works.
 
 ```bash
 WASL_SITE_KEY=... \
@@ -68,7 +70,7 @@ WASL_CERT_FINGERPRINTS=AB:CD:... \
 npm run build:site
 ```
 
-`web/dist/site` then holds the pages, `assetlinks.json` and a `_headers` file in the format Netlify reads. Another host needs the same headers in its own format.
+`web/dist/site` then holds the pages, `assetlinks.json`, a `_headers` file for Netlify and `.htaccess` files for Apache and LiteSpeed. Another host needs the same headers in its own format. Check them with `curl -I` after the upload.
 
 ## LGTM
 

@@ -50,6 +50,8 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **A card that leaves the screen is declined.** Rotating the phone does not count: the card opens again if the app keeps its `CardDesk` in a `ViewModel`.
 - **Approve appears only after the whole change was shown.** Until then the button is "Show the rest" and scrolls the card. Above a browser tab, or in landscape, a card can hide the new value.
 - **The covered-touch filter is on the whole sheet**, because Compose has no filter for one button.
+- **The hosted pages take a port only from `android-app://<host>`.** That is the origin a Chromium browser gives a message from an app it has checked against that host's `assetlinks.json`. An unchecked app gets no channel. The page cannot see which of the listed apps it is.
+- **The page answers `ping` with `pong` in any state after `init`.** A stopped tab and a slow answer look the same to the app without it.
 - **`onRetry` is only a callback.** The app decides what to send again. Sending the same question shows it twice.
 - **A declined call is a `ToolFinished` with no `ToolStarted`.** The chat shows it as a row, so the text before and after it stays apart.
 - **The delete-key link opens only for `https://openrouter.ai/keys/` followed by one plain segment.**
@@ -98,3 +100,12 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **Brave gives the page's origin with a closing slash.** Both forms are accepted, nothing longer.
 - **Chrome checks the site again on each channel request.** Only the first good result asks for a channel, or the requests never end.
 - **After a reload Chrome says the channel is ready twice,** the first time before it takes messages. The sheet waits for one that works.
+
+## Pages from the app itself
+
+- **`LoopbackHost` serves the SDK's page from the app on `http://127.0.0.1:<port>`,** so no website is needed. The SDK documents that address for the wallet. The page is `web/src/local.tsx`, built with `npm run build:local`.
+- **The page and the app talk over a WebSocket on the same port.** Another app can reach the port, so the socket needs the page's own origin and a random token. Only the opened tab gets the token, in the address fragment, which the page removes. The files themselves hold no secret.
+- **`127.0.0.1`, not `localhost`.** A browser can also resolve `localhost` to `::1`, where another app could listen.
+- **The port is new each time the host starts.** Web storage and the wallet's approval belong to the address with its port. On a fixed port, another app could listen while ours is closed and use the approval the user gave us. The price is a new approval after each start.
+- **The wallet shows an address and a port, not the app's name.** Your own domain is clearer to the user.
+- **No free answers or TensorPass plan without a site key,** the same as on a hosted page.
