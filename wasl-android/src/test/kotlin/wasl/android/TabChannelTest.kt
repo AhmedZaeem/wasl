@@ -280,4 +280,15 @@ class TabChannelTest {
 
         assertIs<EngineState.Ready>(tab.state)
     }
+
+    @Test
+    fun a_repeated_verification_keeps_the_open_channel() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+
+        tab.channel.verified(true)
+
+        assertEquals(1, tab.browser.requests)
+        assertIs<EngineState.Ready>(tab.state)
+    }
 }

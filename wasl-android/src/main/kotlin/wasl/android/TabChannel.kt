@@ -59,6 +59,7 @@ internal class TabChannel(
     }
 
     override fun verified(isLinked: Boolean) {
+        if (isLinked && this.isLinked == true) return
         this.isLinked = isLinked
         if (isLinked) connect() else lost("site_not_linked")
     }
