@@ -35,6 +35,7 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 - When the app dies while its tab is hidden, the page cannot clear its storage until the user comes back to it. Until then, an app that takes the same port and opens the address can read the wallet binding there. Whether the wallet would then ask the user again is not known.
 - Another app can keep opening connections and stop a page from connecting again. It gets no data that way.
 - Whoever reads the system log before the page has loaded could use the token first. The page then fails to connect. Reading that log takes adb or a system permission.
+- `TabKeepAlive` is exported so the browser can bind to it. Any other app can bind too and keep the app awake. It offers no calls.
 - The local page does not work across Android profiles. Android 17 blocks loopback traffic between them.
 - A rooted phone is out of scope.
 - `EgressGate` does not see redirects or WebSockets. Only the CSP covers those.

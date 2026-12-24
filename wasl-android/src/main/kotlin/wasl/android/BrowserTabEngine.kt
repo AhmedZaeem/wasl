@@ -54,7 +54,7 @@ public class BrowserTabEngine private constructor(
         site = site?.origin,
         screenHeight = { 0 },
         launch = { intent -> host?.launcher?.launch(intent) },
-        intentFor = { browser, session -> tabIntent(address(), browser, session) },
+        intentFor = { browser, session -> tabIntent(address(), browser, session).keepingAwake(context) },
     )
     private val local: LocalTabBrowser? = if (site == null) {
         val pages = LocalPages(context.applicationContext.assets)
@@ -148,7 +148,7 @@ public class BrowserTabEngine private constructor(
 
     override fun close() {
         channel.finished()
-        local?.shutDown()
+        local?.close()
         scope.cancel()
     }
 
