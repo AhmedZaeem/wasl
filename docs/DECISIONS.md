@@ -47,7 +47,7 @@ Where the code differs from the plan, or where the reason is not visible in the 
 ## Screens
 
 - **The hold is timed by frames, not by an animation.** Turning animations off in Android would otherwise make a hold as short as a tap.
-- **A card that leaves the screen is declined.** Rotating the phone does not count: the card opens again if the app keeps its `ApprovalDesk` in a `ViewModel`.
+- **A card that leaves the screen is declined.** Rotating the phone does not count: the card opens again if the app keeps its `CardDesk` in a `ViewModel`.
 - **The covered-touch filter is on the whole sheet**, because Compose has no filter for one button.
 - **`onRetry` is only a callback.** The app decides what to send again. Sending the same question shows it twice.
 - **A declined call is a `ToolFinished` with no `ToolStarted`.** The chat shows it as a row, so the text before and after it stays apart.

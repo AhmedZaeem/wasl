@@ -74,7 +74,7 @@ npm run build:site
 
 A daily code challenge. The app shows a short piece of code, you tap the lines with the problem, and the score comes at once. One challenge is a design question that you answer in the talk.
 
-<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with lines 7 and 8 picked, and a message that they are the wrong lines"> <img src="docs/images/lgtm-approval-ar-dark.png" width="270" alt="An Arabic card asking to approve a change to the week plan, in the dark theme">
+<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with lines 7 and 8 picked and the Check button ready"> <img src="docs/images/lgtm-approval-ar-dark.png" width="270" alt="An Arabic card asking to approve a change to the week plan, in the dark theme">
 
 This is a demo. The answers in the talk are scripted and no AI is connected. The app has no internet permission.
 
