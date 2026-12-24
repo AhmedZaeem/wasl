@@ -192,7 +192,7 @@ public class BridgeEngine(
 
     private fun handle(message: PageMessage) {
         when (message) {
-            is PageMessage.Ready -> greet()
+            is PageMessage.Ready -> if (message.epoch != null && message.epoch == epoch) resume() else greet()
             is PageMessage.State -> current.value = stateOf(message)
             is PageMessage.Delta -> onTurn(message.turnId) { add(it, message) }
             is PageMessage.ToolStarted -> onTurn(message.turnId) {
@@ -220,6 +220,8 @@ public class BridgeEngine(
         current.value = EngineState.Loading
         post { HostMessage.Init(it, config.model, config.siteKey, config.linkHosts) }
     }
+
+    private fun resume() = post { HostMessage.Resumed(it) }
 
     private fun stateOf(message: PageMessage.State): EngineState = when (message.status) {
         "connected" -> EngineState.Ready(message.provider.orEmpty(), message.model)

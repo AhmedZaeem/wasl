@@ -30,12 +30,20 @@ export class EngineLink {
   }
 
   connect(port: WaslPort): void {
-    this.lost();
+    this.end();
     this.link.attach(port);
     this.link.greet(this.about);
   }
 
+  resume(port: WaslPort): void {
+    this.link.move(port, this.about);
+  }
+
   lost(): void {
+    this.link.suspend();
+  }
+
+  end(): void {
     this.engine?.stop();
   }
 }

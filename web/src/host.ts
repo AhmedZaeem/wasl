@@ -35,6 +35,7 @@ function readMessage(data: unknown): (HostMessage & { v: unknown; epoch: unknown
 export class HostLink implements Host {
   private port: WaslPort | null = null;
   private epoch: string | null = null;
+  private unsent: string[] | null = null;
   private nextId = 1;
   private readonly waiting = new Map<number, Waiting>();
   private readonly handlers: ((message: HostMessage) => void)[] = [];
@@ -49,9 +50,24 @@ export class HostLink implements Host {
       this.port.onmessage = null;
     }
     this.epoch = null;
+    this.unsent = null;
     this.failWaiting();
-    this.port = port;
-    port.onmessage = (event) => this.receive(event.data);
+    this.listen(port);
+  }
+
+  suspend(): void {
+    this.unsent ??= [];
+  }
+
+  move(port: WaslPort, fields: { sdk: string; webview: string }): void {
+    if (this.epoch === null) {
+      this.attach(port);
+      this.greet(fields);
+      return;
+    }
+    this.suspend();
+    this.listen(port);
+    port.postMessage(this.write('ready', { ...fields, epoch: this.epoch }));
   }
 
   onInit(handler: (init: Init) => void): void {
@@ -96,12 +112,26 @@ export class HostLink implements Host {
     }
   }
 
+  private listen(port: WaslPort): void {
+    this.port = port;
+    port.onmessage = (event) => this.receive(event.data);
+  }
+
   private send(type: PageType, fields: object): void {
+    const message = this.write(type, fields);
+    if (this.unsent) {
+      this.unsent.push(message);
+    } else {
+      this.port?.postMessage(message);
+    }
+  }
+
+  private write(type: PageType, fields: object): string {
     const message = JSON.stringify({ v: VERSION, type, ...fields });
     if (encoder.encode(message).length > PAGE_LIMITS[type]) {
       throw new Error('message_too_large');
     }
-    this.port?.postMessage(message);
+    return message;
   }
 
   private receive(data: unknown): void {
@@ -110,6 +140,7 @@ export class HostLink implements Host {
       return;
     }
     if (message.type === 'init') {
+      this.unsent = null;
       this.failWaiting();
       this.epoch = message.epoch as string;
       this.initHandlers.forEach((handler) => handler(message));
@@ -117,6 +148,10 @@ export class HostLink implements Host {
       return;
     } else if (message.type === 'reply') {
       this.settle(message);
+    } else if (message.type === 'resumed') {
+      const kept = this.unsent ?? [];
+      this.unsent = null;
+      kept.forEach((text) => this.port?.postMessage(text));
     } else if (message.type === 'ping') {
       this.post('pong', { id: message.id });
     } else {

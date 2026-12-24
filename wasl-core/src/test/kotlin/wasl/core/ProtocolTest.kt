@@ -155,6 +155,7 @@ class ProtocolTest {
             "cancelSignIn" to HostMessage.CancelSignIn("e1"),
             "signOut" to HostMessage.SignOut("e1"),
             "ping" to HostMessage.Ping("e1", 7),
+            "resumed" to HostMessage.Resumed("e1"),
         )
 
         for ((type, message) in messages) {

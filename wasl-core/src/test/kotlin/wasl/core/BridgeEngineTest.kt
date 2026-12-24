@@ -107,6 +107,34 @@ class BridgeEngineTest {
     }
 
     @Test
+    fun a_page_that_comes_back_with_its_epoch_keeps_the_answer() = runTest {
+        val bridge = Bridge(this)
+        bridge.connect()
+        bridge.ask()
+        bridge.send(PageMessage.Delta("e1", t1, 0, "a"))
+
+        bridge.send(PageMessage.Ready("0.1.26", "149", epoch = "e1"))
+        bridge.send(PageMessage.Delta("e1", t1, 1, "b"))
+
+        assertEquals(1, bridge.page.count("init"))
+        assertEquals("e1", bridge.page.last("resumed")["epoch"]?.jsonPrimitive?.content)
+        assertEquals(EngineState.Ready("OpenRouter", "m"), bridge.engine.state.value)
+        assertEquals(listOf<TurnEvent>(TurnEvent.Text("a"), TurnEvent.Text("b")), bridge.events)
+    }
+
+    @Test
+    fun a_page_that_comes_back_too_late_starts_again() = runTest {
+        val bridge = Bridge(this, restarts = false)
+        bridge.connect()
+        bridge.engine.pageGone("channel_lost")
+
+        bridge.send(PageMessage.Ready("0.1.26", "149", epoch = "e1"))
+
+        assertEquals(0, bridge.page.count("resumed"))
+        assertEquals("e2", bridge.page.last("init")["epoch"]?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun page_without_ready_breaks_after_10_seconds() = runTest {
         val bridge = Bridge(this)
         bridge.engine.start()

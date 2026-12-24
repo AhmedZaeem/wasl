@@ -110,7 +110,46 @@ test('a ping while a tool waits is answered, and the answer goes on', async () =
   await vi.waitFor(() => expect(port.of('toolCall')).toHaveLength(1));
 });
 
-test('a port that needs no origin check is greeted, and losing it stops the answer', async () => {
+test('a new socket goes on with the answer that waits', async () => {
+  const { link, port, session } = open(calls('add', {}), says('done'));
+  port.receive('init');
+  port.receive('ask', { turnId: 't1', system: 's', history: [], userText: 'hi', tools: [ADD] });
+  await vi.waitFor(() => expect(port.of('approvalAsk')).toHaveLength(1));
+
+  link.lost();
+  const next = new FakePort();
+  link.resume(next);
+  expect(next.sent).toEqual([{ v: 1, type: 'ready', sdk: '1', webview: '2', epoch: 'e1' }]);
+  next.receive('resumed');
+  next.reply(port.of('approvalAsk')[0]?.id, 'approve');
+
+  await vi.waitFor(() => expect(next.of('toolCall')).toHaveLength(1));
+  next.reply(next.of('toolCall')[0]?.id, 'ok');
+  await vi.waitFor(() => expect(next.of('done')).toHaveLength(1));
+  expect(session.requests).toHaveLength(2);
+});
+
+test('an app that forgot the page starts it again', async () => {
+  let signal: AbortSignal | undefined;
+  const { link, port } = open((request) => {
+    signal = request.signal;
+    return new Promise(() => undefined);
+  });
+  port.receive('init');
+  ask(port);
+  await vi.waitFor(() => expect(signal).toBeDefined());
+  link.lost();
+  const next = new FakePort();
+  next.epoch = 'e2';
+
+  link.resume(next);
+  next.receive('init');
+
+  expect(signal?.aborted).toBe(true);
+  expect(next.of('state').map((state) => state.epoch)).toEqual(['e2']);
+});
+
+test('a port that needs no origin check is greeted, and its end stops the answer', async () => {
   let signal: AbortSignal | undefined;
   const session = new FakeSession((request) => {
     signal = request.signal;
@@ -124,7 +163,7 @@ test('a port that needs no origin check is greeted, and losing it stops the answ
   ask(port);
   await vi.waitFor(() => expect(signal).toBeDefined());
 
-  link.lost();
+  link.end();
 
   expect(signal?.aborted).toBe(true);
 });

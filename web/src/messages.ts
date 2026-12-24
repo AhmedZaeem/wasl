@@ -54,4 +54,5 @@ export type HostMessage =
   | { type: 'signIn'; account: string }
   | { type: 'cancelSignIn' }
   | { type: 'signOut' }
-  | { type: 'ping'; id: number };
+  | { type: 'ping'; id: number }
+  | { type: 'resumed' };
