@@ -43,3 +43,14 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`WEB_MESSAGE_LISTENER` is checked once**, when the engine is created. No WebView is made without it, so lint's `RequiresFeature` is suppressed at the two calls.
 - **A dead or hostile page loses its WebView** and is destroyed after the callback that reported it.
 - **The library manifest sets the backup rules and refuses cleartext.** An app with its own rules gets a merge error and has to add these excludes to them.
+
+## LGTM
+
+- **The rules are in `:lgtm-core`**, so grading, plans, tools and the demo are tested without Android.
+- **LGTM is a demo for now.** It has 5 challenges of the planned 12, and progress is one JSON file, not Room. The file holds the tool receipts too, so a write and its receipt are saved together.
+- **A broken progress file is renamed to `.broken`** and the app starts empty.
+- **A score is recorded once per challenge and day.** Solving after the answer opened does not change the 0.
+- **`mark_point` needs a quote of 8 letters or more.** Shorter ones match by accident.
+- **`change_plan` takes only a skill and level that exist in the pack.**
+- **A finished challenge starts over when it is opened on another day.** Its results stay.
+- **Wasl changed once for LGTM:** `ChatController` takes the messages of an earlier chat, so a talk can go on after a restart.
