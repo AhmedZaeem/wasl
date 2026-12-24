@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask">Which expenses did I add today?</string>
+    <string name="ask_edit">Lunch was 45, not 35.</string>
+    <string name="ask_delete">Delete the taxi expense.</string>
+    <string name="say_list">You added two expenses today: lunch for 35 and a taxi for 20. You can see more at https://example.com, which stays plain text.</string>
+    <string name="say_edit">I can change lunch to 45.</string>
+    <string name="say_done">Done.</string>
+    <string name="say_kept">OK, I left it as it was.</string>
+    <string name="say_delete">This deletes the expense for good.</string>
+    <string name="card_edit">Change an expense</string>
+    <string name="card_delete">Delete an expense</string>
+    <string name="amount">Amount</string>
+    <string name="note">Note</string>
+    <string name="note_before">Lunch</string>
+    <string name="note_after">Lunch with the team</string>
+    <string name="expense">Expense</string>
+    <string name="expense_value">Taxi, 20</string>
+    <string name="next">Ask</string>
+    <string name="tool_running">Working…</string>
+    <string name="tool_done">Finished</string>
+    <string name="account">Account</string>
+    <string name="chat">Chat</string>
+</resources>
