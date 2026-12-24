@@ -28,6 +28,7 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 | Someone reads the tab's address in the system log | The token in it works once. The next one is derived with nonces that are not in the log | `LoopbackHostTest`, `loopback.test.ts` |
 | Another app takes the port after ours is gone | The app proves itself first, and the page never sends the token. After five failed tries the page disconnects the wallet, clears its storage and stops | `loopback.test.ts`. Tried in desktop Chromium with a fake server on the port |
 | Another app holds connections open | 32 at most, and each has 10 seconds in total to finish or prove itself | `LoopbackHostTest` |
+| Pasted code or the user's text tells the model what to do | They are marked as data in the instructions. A tool still checks its input, and a plan change or a new challenge needs a card | `TopicTest`, `OwnToolsTest` |
 | An account key is left on a port another app can take later | The local page offers the wallet only, and its CSP names no remote host | `walletClient.test.ts`, `LoopbackHostTest` |
 
 ## Limits
@@ -39,6 +40,8 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 - `TabKeepAlive` is exported so the browser can bind to it. Any other app can bind too and keep the app awake. It offers no calls.
 - `ReturnActivity` is exported so the page in the wallet can open it. Any app or web page can open it too. It only brings our app forward, reads nothing from the link and carries nothing.
 - The local page does not work across Android profiles. Android 17 blocks loopback traffic between them.
+- LGTM sends pasted code to the AI provider as it is. It asks the user to remove secrets and does not search for them.
+- LGTM keeps progress, pasted code and chats in a plain file in its own storage. Backup is off.
 - A rooted phone is out of scope.
 - `EgressGate` does not see redirects or WebSockets. Only the CSP covers those.
 - Auth Tab and the Custom Tab fallback have unit tests only. Digital Asset Links have not been tried.
