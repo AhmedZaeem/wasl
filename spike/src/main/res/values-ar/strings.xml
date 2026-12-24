@@ -19,6 +19,7 @@
     <string name="next">اسأل</string>
     <string name="tool_running">جارٍ العمل…</string>
     <string name="tool_done">انتهى</string>
+    <string name="tool_not_run">لم يُنفَّذ</string>
     <string name="account">الحساب</string>
     <string name="chat">المحادثة</string>
 </resources>
