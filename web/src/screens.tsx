@@ -31,22 +31,26 @@ export function SheetScreen({ client, link, locale }: ScreenProps & { link: Shee
   );
 }
 
-function HomeCard(): JSX.Element {
+function HomeCard({ returnTo }: { returnTo?: string | null }): JSX.Element {
   const { state, locale } = useAiConnect();
   const words = wordsOf(locale);
+  const isLinked = state.status === 'connected';
   return (
     <main className="wasl-home">
       <h1>Wasl</h1>
-      <p>{state.status === 'connected' ? words.linked : words.link}</p>
+      <p>{isLinked ? words.linked : words.link}</p>
+      {isLinked && returnTo && (
+        <a className="wasl-back" href={returnTo} target="_blank" rel="noopener">{words.back}</a>
+      )}
       <ConnectButton />
     </main>
   );
 }
 
-export function HomeScreen({ client, locale }: ScreenProps): JSX.Element {
+export function HomeScreen({ client, locale, returnTo }: ScreenProps & { returnTo?: string | null }): JSX.Element {
   return (
     <AiConnectProvider client={client} locale={locale}>
-      <HomeCard />
+      <HomeCard returnTo={returnTo} />
     </AiConnectProvider>
   );
 }

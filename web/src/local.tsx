@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import type { Locale } from '@tensorpass/aiconnect-react';
 import { EngineLink } from './engineLink.ts';
-import { keepConnected, takeToken, wipe } from './loopback.ts';
+import { keepConnected, returnAddress, takeToken, wipe } from './loopback.ts';
 import type { Ending } from './loopback.ts';
 import { mount } from './mount.tsx';
 import { webviewVersion } from './page.ts';
@@ -13,6 +13,7 @@ import { giveWay, keepSearching } from './walletSearch.ts';
 declare const SDK_VERSION: string;
 
 const token = takeToken();
+const returnTo = returnAddress();
 const client = new WalletClient();
 
 const ending = new Promise<Ending>((resolve) => {
@@ -42,7 +43,9 @@ const ending = new Promise<Ending>((resolve) => {
 function LocalScreen({ locale }: { locale: Locale }): JSX.Element {
   const [ended, setEnded] = useState<Ending | null>(null);
   useEffect(() => void ending.then(setEnded), []);
-  return ended ? <EndedScreen ending={ended} locale={locale} /> : <HomeScreen client={client} locale={locale} />;
+  return ended
+    ? <EndedScreen ending={ended} locale={locale} />
+    : <HomeScreen client={client} locale={locale} returnTo={returnTo} />;
 }
 
 mount((locale) => <LocalScreen locale={locale} />);

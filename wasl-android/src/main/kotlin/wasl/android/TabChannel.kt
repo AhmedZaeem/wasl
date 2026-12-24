@@ -28,6 +28,7 @@ import wasl.core.TurnRequest
 
 internal interface TabApp {
     val isInFront: StateFlow<Boolean>
+    val pageSleeps: Boolean get() = true
 
     fun showTab(): Boolean
 
@@ -48,7 +49,7 @@ internal class TabChannel(
         override fun load() = Unit
 
         override fun post(message: String) {
-            if (browser.post(message) || isWaking) return
+            if (browser.post(message) || isWaking || isGreeting) return
             scope.launch {
                 yield()
                 lost("channel_lost")
@@ -63,6 +64,7 @@ internal class TabChannel(
     private var isAsking = false
     private var isWaking = false
     private var isSilent = false
+    private var isGreeting = false
     private var hiddenAt = 0L
     private val waking = Mutex()
 
@@ -77,6 +79,12 @@ internal class TabChannel(
         beforeReply = ::wake,
     )
     val isVisible: StateFlow<Boolean> = visible.asStateFlow()
+
+    init {
+        scope.launch {
+            app.isInFront.collect { if (it && !app.pageSleeps) pingOnce() }
+        }
+    }
 
     fun ask(request: TurnRequest): Flow<TurnEvent> = flow {
         if (isAsking) {
@@ -178,8 +186,16 @@ internal class TabChannel(
         }
     }
 
+    private fun pingOnce() {
+        isGreeting = true
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { engine.pageAnswers(QUICK_PING_MS) }
+        isGreeting = false
+    }
+
     private suspend fun isAwake(): Boolean =
-        !isSilent && now() - hiddenAt < LONG_HIDE_MS && engine.pageAnswers(QUICK_PING_MS)
+        !isSilent && !hasSleptLong() && engine.pageAnswers(QUICK_PING_MS)
+
+    private fun hasSleptLong(): Boolean = app.pageSleeps && now() - hiddenAt >= LONG_HIDE_MS
 
     private suspend fun firstAnswer(): String? {
         var answers = 0
