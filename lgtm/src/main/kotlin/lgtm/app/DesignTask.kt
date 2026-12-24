@@ -81,7 +81,7 @@ internal fun DesignTask(challenge: Challenge, state: ReviewState, onFinish: () -
 }
 
 @Composable
-private fun Written(answer: String) {
+internal fun Written(answer: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.your_answer), style = MaterialTheme.typography.labelLarge)
         Quiet(answer)

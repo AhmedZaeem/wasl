@@ -22,7 +22,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +61,7 @@ private val Tab.icon: Int
 internal fun HomeScreen(model: LgtmViewModel, progress: Progress) {
     val connection by model.connection.collectAsStateWithLifecycle()
     val tabs = rememberSaveableStateHolder()
+    var isClearing by rememberSaveable { mutableStateOf(false) }
     val isTyping = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = model.tab != Tab.TODAY) { model.show(Tab.TODAY) }
     Column(Modifier.fillMaxSize()) {
@@ -71,6 +75,11 @@ internal fun HomeScreen(model: LgtmViewModel, progress: Progress) {
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall,
             )
+            if (model.tab == Tab.COACH && progress.coach.isNotEmpty()) {
+                IconButton({ isClearing = true }) {
+                    Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.clear_chat))
+                }
+            }
             IconButton({ model.showAccount(true) }) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
             }
@@ -98,6 +107,16 @@ internal fun HomeScreen(model: LgtmViewModel, progress: Progress) {
                 }
             }
         }
+    }
+    if (isClearing) {
+        Confirm(
+            title = stringResource(R.string.clear_chat_title),
+            text = stringResource(R.string.clear_chat_text),
+            yes = stringResource(R.string.delete),
+            no = stringResource(R.string.keep),
+            onYes = model::clearCoach,
+            onClose = { isClearing = false },
+        )
     }
 }
 

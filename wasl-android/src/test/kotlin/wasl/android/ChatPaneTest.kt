@@ -246,13 +246,20 @@ class ChatPaneTest {
         val controller = ChatController(live, scope)
         rule.setContent {
             MaterialTheme {
-                ChatPane(controller, { _, _ -> }, {}, assistantContent = { Text("mine: $it") })
+                ChatPane(
+                    controller = controller,
+                    toolContent = { _, _ -> },
+                    composer = {},
+                    assistantContent = { Text("mine: $it") },
+                    footer = { Text("the end") },
+                )
             }
         }
         controller.ask("hello")
         emit(TurnEvent.Text("Good morning"))
 
         rule.onNodeWithText("mine: Good morning").assertIsDisplayed()
+        rule.onNodeWithText("the end").assertIsDisplayed()
         rule.onNodeWithContentDescription("You: hello").assertIsDisplayed()
     }
 
