@@ -177,3 +177,14 @@ test('the second copy lets go once', () => {
 
   expect(copy.left()).toBe(1);
 });
+
+test('a copy opened after the return hears of it at the next look', () => {
+  vi.stubGlobal('BroadcastChannel', FakeChannel);
+  start();
+  comeBack();
+  const copy = secondCopy(CONNECTED);
+
+  vi.advanceTimersByTime(500);
+
+  expect(copy.left()).toBe(1);
+});
