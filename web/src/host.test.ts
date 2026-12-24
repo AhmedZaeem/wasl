@@ -136,3 +136,55 @@ test('a ping before init gets no answer', () => {
 
   expect(port.sent).toEqual([]);
 });
+
+test('keeps what it says while the socket is away, and sends it once the app goes on', () => {
+  const link = new HostLink();
+  const old = new FakePort();
+  link.attach(old);
+  old.receive('init');
+
+  link.suspend();
+  link.post('delta', { seq: 0 });
+  link.post('delta', { seq: 1 });
+  expect(old.of('delta')).toEqual([]);
+  const next = new FakePort();
+  link.move(next, { sdk: '1', webview: '2' });
+  expect(next.of('delta')).toEqual([]);
+  next.receive('resumed');
+
+  expect(next.of('delta').map((delta) => delta.seq)).toEqual([0, 1]);
+  link.post('delta', { seq: 2 });
+  expect(next.of('delta')).toHaveLength(3);
+});
+
+test('drops what it kept when the app starts again', () => {
+  const link = new HostLink();
+  const old = new FakePort();
+  link.attach(old);
+  old.receive('init');
+  link.suspend();
+  link.post('delta', { seq: 0 });
+  const next = new FakePort();
+  next.epoch = 'e2';
+
+  link.move(next, { sdk: '1', webview: '2' });
+  next.receive('init');
+  link.post('state', { status: 'checking' });
+
+  expect(next.sent.map((message) => message.type)).toEqual(['ready', 'state']);
+});
+
+test('answers a ping that comes before the app says it goes on', () => {
+  const link = new HostLink();
+  const old = new FakePort();
+  link.attach(old);
+  old.receive('init');
+  link.suspend();
+  const next = new FakePort();
+  link.move(next, { sdk: '1', webview: '2' });
+
+  next.receive('ping', { id: 4 });
+  next.receive('resumed');
+
+  expect(next.of('pong')).toMatchObject([{ id: 4 }]);
+});

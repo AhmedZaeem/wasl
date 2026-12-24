@@ -24,6 +24,7 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 | A sheet card is answered while the app is hidden | It is declined when the app is hidden or has less than 240 dp above the tab | `SheetChannelTest` |
 | Another app connects to `LoopbackHost` | The socket needs the page's origin and a proof made from the page's token | `LoopbackHostTest`, `PageProofTest` |
 | Another app gets the page's token | The address names one browser, the chosen or the default one. No other app that offers tabs is used | `BrowserSheetTest` |
+| Someone reads the tab's address in the system log | The token in it works once. The next one is derived with nonces that are not in the log | `LoopbackHostTest`, `loopback.test.ts` |
 | Another app takes the port after ours is gone | The app proves itself first, and the page never sends the token. After five failed tries the page disconnects the wallet, clears its storage and stops | `loopback.test.ts`. Tried in desktop Chromium with a fake server on the port |
 | Another app holds connections open | 32 at most, and each has 10 seconds in total to finish or prove itself | `LoopbackHostTest` |
 | An account key is left on a port another app can take later | The local page offers the wallet only, and its CSP names no remote host | `walletClient.test.ts`, `LoopbackHostTest` |
@@ -33,6 +34,7 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 - The OpenRouter key is in the page's `localStorage`, because the SDK keeps it there. Script running in the page could read it.
 - When the app dies while its tab is hidden, the page cannot clear its storage until the user comes back to it. Until then, an app that takes the same port and opens the address can read the wallet binding there. Whether the wallet would then ask the user again is not known.
 - Another app can keep opening connections and stop a page from connecting again. It gets no data that way.
+- Whoever reads the system log before the page has loaded could use the token first. The page then fails to connect. Reading that log takes adb or a system permission.
 - The local page does not work across Android profiles. Android 17 blocks loopback traffic between them.
 - A rooted phone is out of scope.
 - `EgressGate` does not see redirects or WebSockets. Only the CSP covers those.

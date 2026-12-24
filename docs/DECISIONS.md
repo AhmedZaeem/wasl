@@ -105,6 +105,8 @@ Where the code differs from the plan, or where the reason is not visible in the 
 
 - **`LoopbackHost` serves the SDK's page from the app on `http://127.0.0.1:<port>`,** so no website is needed. The SDK documents that address for the wallet. The page is `web/src/local.tsx`, built with `npm run build:local`.
 - **The page and the app talk over a WebSocket on the same port, and each proves it holds the token.** Any app can reach the port, and any app can listen on it once ours is gone. Only the opened tab gets the token, in the address fragment, which the page removes. The page sends a nonce, the app answers with its own nonce and an HMAC-SHA256 over both and the port, and the page answers with its own. The token itself is never sent.
+- **The token in the address works once.** Android writes the address of every opened tab to the system log. After the first proof both sides derive a new token from the old one and the two nonces, and the host drops the old one when the page says it kept the new one.
+- **A lost socket does not end the answer.** The page keeps what it wants to say, connects again and sends `ready` with the epoch it had. The engine answers `resumed` if that epoch is still live, and otherwise starts the page again with `init`.
 - **A page that lost its app ends itself.** A host never comes back on the same port, so after five failed tries the page disconnects the wallet and clears its storage.
 - **A replaced tab stops.** A second tab with the token takes over, and the first gets close code 4001. Without it the two would take the place from each other every second.
 - **Only the wallet is offered.** An OpenRouter key would stay in the storage of a port that another app can take later. Use a hosted page for web accounts.
