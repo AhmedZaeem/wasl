@@ -22,4 +22,8 @@
     <string name="tool_not_run">Not done</string>
     <string name="account">Account</string>
     <string name="chat">Chat</string>
+    <string name="connect">Connect the wallet</string>
+    <string name="ask_amount">Set the amount to 45</string>
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="not_connected">Not connected</string>
 </resources>

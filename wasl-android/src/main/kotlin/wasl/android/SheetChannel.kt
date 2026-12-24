@@ -47,6 +47,7 @@ internal class SheetChannel(
     private var isLinked: Boolean? = null
     private var isLoaded = false
     private var isAsked = false
+    private var isGreeting = false
     private var isTabVisible = false
     private var isHostVisible = false
     private var deadline: Job? = null
@@ -98,6 +99,7 @@ internal class SheetChannel(
     }
 
     override fun verified(isLinked: Boolean) {
+        if (isLinked && this.isLinked == true) return
         this.isLinked = isLinked
         resume()
     }
@@ -116,10 +118,17 @@ internal class SheetChannel(
     }
 
     override fun channelReady() {
-        if (!isAsked) return
-        isAsked = false
-        deadline?.cancel()
+        if (!canConnect() || !isActive()) return
+        isGreeting = true
         session.channelReady()
+        val isUsable = isGreeting
+        isGreeting = false
+        if (isUsable) {
+            isAsked = false
+            deadline?.cancel()
+        } else {
+            session.opening()
+        }
     }
 
     override fun message(text: String, from: String?) {
@@ -171,12 +180,14 @@ internal class SheetChannel(
     }
 
     private fun connect() {
-        if (isLinked != true || !isLoaded || problem != null) return
+        if (!canConnect()) return
         session.opening()
         isAsked = true
         limitWait()
         if (!browser.requestChannel()) lost("channel_lost")
     }
+
+    private fun canConnect() = isLinked == true && isLoaded && problem == null
 
     private fun limitWait() {
         deadline?.cancel()
@@ -198,7 +209,8 @@ internal class SheetChannel(
     }
 
     private fun post(text: String) {
-        if (!browser.post(text)) lost("channel_lost")
+        if (browser.post(text)) return
+        if (isGreeting) isGreeting = false else lost("channel_lost")
     }
 
     private fun isActive() = state.value != SheetState.Closed

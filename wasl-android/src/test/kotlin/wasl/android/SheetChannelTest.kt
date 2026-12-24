@@ -369,12 +369,12 @@ class SheetChannelTest {
     @Test
     fun a_refused_message_loses_the_channel() = runTest {
         val sheet = Sheet(this)
-        sheet.shown()
+        sheet.ready()
+        sheet.callTool()
         sheet.browser.takesMessages = false
-        sheet.channel.verified(true)
-        sheet.channel.navigated(SheetEvent.FINISHED)
 
-        sheet.channel.channelReady()
+        sheet.desk.answer(checkNotNull(sheet.desk.open.value), approved = false)
+        runCurrent()
 
         assertEquals(SheetState.Lost("channel_lost"), sheet.state)
     }
@@ -404,5 +404,59 @@ class SheetChannelTest {
         sheet.channel.navigated(SheetEvent.FAILED)
 
         assertEquals(SheetState.Lost("page_failed"), sheet.state)
+    }
+
+    @Test
+    fun a_repeated_verification_keeps_the_open_channel() = runTest {
+        val sheet = Sheet(this)
+        sheet.ready()
+
+        sheet.channel.verified(true)
+
+        assertEquals(1, sheet.browser.requests)
+        assertEquals(SheetState.Open("openrouter", null), sheet.state)
+    }
+
+    @Test
+    fun a_channel_that_is_not_usable_yet_waits_for_the_next_one() = runTest {
+        val sheet = Sheet(this)
+        sheet.ready()
+        sheet.channel.navigated(SheetEvent.STARTED)
+        sheet.channel.navigated(SheetEvent.FINISHED)
+
+        sheet.browser.takesMessages = false
+        sheet.channel.channelReady()
+        assertEquals(SheetState.Opening, sheet.state)
+
+        sheet.browser.takesMessages = true
+        sheet.channel.channelReady()
+        sheet.send("""{"v":1,"type":"state","epoch":"${sheet.epoch}","status":"noWallet"}""")
+        assertEquals(SheetState.Open(null, null), sheet.state)
+    }
+
+    @Test
+    fun a_channel_that_never_becomes_usable_is_lost() = runTest {
+        val sheet = Sheet(this)
+        sheet.shown()
+        sheet.channel.verified(true)
+        sheet.channel.navigated(SheetEvent.FINISHED)
+        sheet.browser.takesMessages = false
+
+        sheet.channel.channelReady()
+        advanceTimeBy(10_001)
+
+        assertEquals(SheetState.Lost("channel_lost"), sheet.state)
+    }
+
+    @Test
+    fun a_second_port_gets_its_own_init() = runTest {
+        val sheet = Sheet(this)
+        sheet.ready()
+        val first = sheet.epoch
+
+        sheet.channel.channelReady()
+
+        assertEquals(false, first == sheet.epoch)
+        assertEquals(2, sheet.browser.posted.count { it.text("type") == "init" })
     }
 }
