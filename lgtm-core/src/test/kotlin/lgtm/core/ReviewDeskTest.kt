@@ -100,6 +100,49 @@ class ReviewDeskTest {
     }
 
     @Test
+    fun a_hint_works_without_the_talk() = runTest {
+        repeat(3) { desk.openHint(review) }
+        desk.pick(review, 3..3, "the catch")
+        desk.openHint(review)
+
+        assertEquals(Hints.MAX, store.read().stateOf("a").hints)
+        assertEquals(listOf(60), store.read().results.map { it.score })
+    }
+
+    @Test
+    fun a_written_challenge_joins_the_pack() = runTest {
+        store.update { it.copy(own = listOf(OWN)) }
+
+        assertTrue("own-1" in desk.pack)
+        assertTrue(desk.pick(desk.pack.find("own-1"), 1..1, ""))
+        assertEquals(listOf("python"), store.read().results.map { it.skill })
+    }
+
+    @Test
+    fun a_removed_challenge_leaves_the_rest_of_the_plan() = runTest {
+        store.update { it.copy(own = listOf(OWN)) }
+        val plan = WeekPlan((0..6L).map { PlanDay(TODAY.plusDays(it), "kotlin", 1, if (it == 2L) "own-1" else "a") })
+        store.update { it.copy(plan = plan) }
+
+        desk.remove(desk.pack.find("own-1"))
+
+        val left = checkNotNull(store.read().plan).days
+        assertFalse("own-1" in desk.pack)
+        assertTrue(left.all { it.challengeId in desk.pack })
+        assertEquals(plan.days - plan.days[2], left - left[2])
+    }
+
+    @Test
+    fun days_in_a_row_count_back_from_today_or_yesterday() {
+        fun days(vararg ago: Long) = ago.map { Attempt("a", "kotlin", TODAY.minusDays(it), 100, false) }
+
+        assertEquals(0, streak(emptyList(), TODAY))
+        assertEquals(3, streak(days(0, 1, 1, 2, 4), TODAY))
+        assertEquals(2, streak(days(1, 2), TODAY))
+        assertEquals(0, streak(days(2, 3), TODAY))
+    }
+
+    @Test
     fun skill_levels_are_the_mean_of_the_last_results() {
         val results = listOf(100, 0, 50).map { Attempt("a", "kotlin", TODAY, it, false) }
 

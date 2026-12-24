@@ -30,3 +30,17 @@ internal val DESIGN: Challenge = Challenge(
     code = "Send comments offline.",
     rubric = listOf(RubricPoint("outbox", "Saved first"), RubricPoint("client_id", "One id")),
 )
+
+internal val OWN: OwnChallenge = OwnChallenge(
+    id = "own-1",
+    skill = "python",
+    level = 2,
+    title = "The list that remembers",
+    language = "python",
+    code = "def add(item, items=[]):\n    items.append(item)\n    return items",
+    first = 1,
+    last = 1,
+    issue = "The default list is shared",
+    why = "Python makes it once.",
+    hints = listOf("Call it twice.", "When is the default made?"),
+)

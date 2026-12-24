@@ -183,5 +183,267 @@
         }
       }
     ]
+  },
+  {
+    "id": "double-money",
+    "kind": "BUG",
+    "skill": "kotlin",
+    "level": 1,
+    "language": "kotlin",
+    "title": {
+      "en": "The cart that is never paid",
+      "ar": "سلة ما بتندفع أبدًا"
+    },
+    "code": "class Cart {\n    private var total = 0.0\n    fun add(price: Double) { total += price }\n    fun isPaid(paid: Double): Boolean = paid == total\n}",
+    "issue": {
+      "id": "double",
+      "first": 2,
+      "last": 4,
+      "title": {
+        "en": "Money is kept in a Double",
+        "ar": "المصاري محفوظة بـ Double"
+      },
+      "why": {
+        "en": "0.1 and 0.2 have no exact Double, so their sum is not 0.3 and the exact amount is refused. Count whole cents in a Long, or use BigDecimal.",
+        "ar": "0.1 و 0.2 ما إلهم Double دقيق، فمجموعهم مش 0.3 والمبلغ الصحيح بينرفض. عدّ القروش بـ Long، أو استعمل BigDecimal."
+      },
+      "hints": [
+        {
+          "en": "Add 0.1 and 0.2. Then pay 0.3.",
+          "ar": "ضيف 0.1 و 0.2، وبعدين ادفع 0.3."
+        },
+        {
+          "en": "Can this type hold every price exactly?",
+          "ar": "هل هالنوع بيقدر يحفظ كل سعر بالزبط؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "double-load",
+    "kind": "BUG",
+    "skill": "coroutines",
+    "level": 3,
+    "language": "kotlin",
+    "title": {
+      "en": "The cache that loads twice",
+      "ar": "كاش بيحمّل مرتين"
+    },
+    "code": "class UserCache(private val api: UserApi) {\n    private val users = ConcurrentHashMap<String, User>()\n\n    suspend fun get(id: String): User {\n        if (!users.containsKey(id)) {\n            users[id] = api.load(id)\n        }\n        return users.getValue(id)\n    }\n}",
+    "issue": {
+      "id": "check-then-act",
+      "first": 5,
+      "last": 7,
+      "title": {
+        "en": "The check and the write are two steps",
+        "ar": "الفحص والكتابة خطوتين منفصلات"
+      },
+      "why": {
+        "en": "load() suspends between the check and the write. Two callers can both miss and both load. The map is safe, but the two steps together are not. Hold a Mutex around them, or store the Deferred.",
+        "ar": "load() بتوقف بين الفحص والكتابة. اتنين ممكن ما يلاقوا المستخدم ويحمّلوه الاتنين. الـ map آمنة، بس الخطوتين مع بعض لأ. حطهم جوّا Mutex، أو خزّن الـ Deferred."
+      },
+      "hints": [
+        {
+          "en": "Two coroutines ask for the same id at the same moment. Follow both.",
+          "ar": "اتنين coroutines طلبوا نفس الـ id بنفس اللحظة. امشِ مع التنين."
+        },
+        {
+          "en": "What can happen while load() is waiting?",
+          "ar": "شو ممكن يصير و load() بتستنى؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "moving-state",
+    "kind": "BUG",
+    "skill": "compose",
+    "level": 2,
+    "language": "kotlin",
+    "title": {
+      "en": "The open row that moves",
+      "ar": "السطر المفتوح اللي بينتقل"
+    },
+    "code": "@Composable\nfun TaskList(tasks: List<Task>) {\n    Column {\n        for (task in tasks) {\n            var isOpen by remember { mutableStateOf(false) }\n            TaskRow(task, isOpen) { isOpen = !isOpen }\n        }\n    }\n}",
+    "issue": {
+      "id": "no-key",
+      "first": 4,
+      "last": 5,
+      "title": {
+        "en": "The state belongs to the place, not to the task",
+        "ar": "الحالة مربوطة بالمكان مش بالمهمة"
+      },
+      "why": {
+        "en": "Compose tells the rows apart by their place in the loop. When the first task is deleted, the next one takes its place and its open state. Wrap the row in key(task.id).",
+        "ar": "Compose بيميّز السطور حسب مكانهم بالـ loop. لما تنمسح أول مهمة، اللي بعدها بتاخد مكانها وحالتها المفتوحة. لف السطر بـ key(task.id)."
+      },
+      "hints": [
+        {
+          "en": "Open the first row, then delete its task. Which row is open now?",
+          "ar": "افتح أول سطر، وبعدين امسح مهمته. أي سطر مفتوح هلأ؟"
+        },
+        {
+          "en": "How does remember know which row it belongs to?",
+          "ar": "كيف remember بتعرف لأي سطر هي؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "lost-users",
+    "kind": "BUG",
+    "skill": "sql",
+    "level": 2,
+    "language": "sql",
+    "title": {
+      "en": "The report that loses users",
+      "ar": "تقرير بيضيّع مستخدمين"
+    },
+    "code": "SELECT users.name, orders.total\nFROM users\nLEFT JOIN orders ON orders.user_id = users.id\nWHERE orders.status = 'paid'\nORDER BY users.name",
+    "issue": {
+      "id": "where",
+      "first": 4,
+      "last": 4,
+      "title": {
+        "en": "WHERE undoes the LEFT JOIN",
+        "ar": "WHERE بتلغي الـ LEFT JOIN"
+      },
+      "why": {
+        "en": "A user with no orders gets NULL in orders.status, and NULL = 'paid' is not true, so the row is dropped. Move the condition into ON.",
+        "ar": "المستخدم اللي ما عنده طلبات بياخد NULL بـ orders.status، و NULL = 'paid' مش صح، فالسطر بينحذف. انقل الشرط لجوّا ON."
+      },
+      "hints": [
+        {
+          "en": "The report should list every user. What does the join give a user with no orders?",
+          "ar": "التقرير لازم يعرض كل المستخدمين. شو بيرجّع الـ join لمستخدم بدون طلبات؟"
+        },
+        {
+          "en": "Which line runs after the join and looks at a column of orders?",
+          "ar": "أي سطر بيشتغل بعد الـ join وبيطّلع على عمود من orders؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "background-flow",
+    "kind": "REVIEW",
+    "skill": "compose",
+    "level": 2,
+    "language": "kotlin",
+    "title": {
+      "en": "The screen that keeps listening",
+      "ar": "شاشة بتضل تسمع"
+    },
+    "code": "@Composable\nfun PriceScreen(model: PriceViewModel) {\n    val price by model.livePrice.collectAsState(initial = null)\n\n    Text(price?.toString() ?: \"Loading\")\n}\n\nclass PriceViewModel(prices: PriceSocket) : ViewModel() {\n    val livePrice: Flow<Int> = prices.connect()\n}",
+    "issue": {
+      "id": "lifecycle",
+      "first": 3,
+      "last": 3,
+      "title": {
+        "en": "The flow is collected in the background too",
+        "ar": "الـ flow بيضل ينقرا بالخلفية"
+      },
+      "why": {
+        "en": "collectAsState keeps collecting while the app is in the background, so the socket stays open and drains the battery. collectAsStateWithLifecycle stops when the screen is not visible.",
+        "ar": "collectAsState بتضل تقرا والتطبيق بالخلفية، فالـ socket بيضل مفتوح وبياكل البطارية. collectAsStateWithLifecycle بتوقف لما الشاشة ما تكون ظاهرة."
+      },
+      "hints": [
+        {
+          "en": "The user presses Home. What still runs?",
+          "ar": "المستخدم كبس Home. شو لسا شغّال؟"
+        },
+        {
+          "en": "Which call decides when listening stops?",
+          "ar": "أي استدعاء بيقرر متى بيوقف السمع؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "query-per-row",
+    "kind": "REVIEW",
+    "skill": "sql",
+    "level": 2,
+    "language": "kotlin",
+    "title": {
+      "en": "The order list that gets slower",
+      "ar": "قائمة طلبات بتبطأ"
+    },
+    "code": "fun ordersWithItems(db: OrderDb): List<FullOrder> {\n    val orders = db.query(\"SELECT * FROM orders\")\n    return orders.map { order ->\n        val items = db.query(\"SELECT * FROM items WHERE order_id = ?\", order.id)\n        FullOrder(order, items)\n    }\n}",
+    "issue": {
+      "id": "n-plus-one",
+      "first": 3,
+      "last": 4,
+      "title": {
+        "en": "One query for every order",
+        "ar": "استعلام لكل طلب"
+      },
+      "why": {
+        "en": "100 orders make 101 queries, and each one waits for the database. Read all items with one JOIN or one IN query, then group them by order.",
+        "ar": "100 طلب بيعملوا 101 استعلام، وكل واحد بيستنى قاعدة البيانات. اقرا كل العناصر بـ JOIN واحد أو IN وحدة، وبعدين جمّعهم حسب الطلب."
+      },
+      "hints": [
+        {
+          "en": "How many queries run for 100 orders?",
+          "ar": "كم استعلام بيشتغل لـ 100 طلب؟"
+        },
+        {
+          "en": "What is inside the loop that could be outside it?",
+          "ar": "شو في جوّا الـ loop وممكن يكون برّا؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "photo-upload",
+    "kind": "DESIGN",
+    "skill": "design",
+    "level": 3,
+    "language": "text",
+    "title": {
+      "en": "Big photos on a weak network",
+      "ar": "صور كبيرة على شبكة ضعيفة"
+    },
+    "brief": {
+      "en": "A field team sends photos of 20 MB from places with a weak network.\nAn upload often stops in the middle, and people close the app while it runs.\nThe office needs every photo, whole and only once.\nDescribe how you would upload the photos.",
+      "ar": "فريق ميداني بيبعت صور حجمها 20 ميغا من أماكن شبكتها ضعيفة.\nالرفع كتير بيوقف بالنص، والناس بتسكّر التطبيق وهو شغّال.\nالمكتب بدّه كل صورة كاملة ومرة وحدة بس.\nاحكيلنا كيف بترفع الصور."
+    },
+    "rubric": [
+      {
+        "id": "in_parts",
+        "title": {
+          "en": "The photo goes up in parts and continues from the last one",
+          "ar": "الصورة بترتفع أجزاء وبتكمّل من آخر جزء"
+        }
+      },
+      {
+        "id": "in_background",
+        "title": {
+          "en": "The upload goes on after the app is closed",
+          "ar": "الرفع بيكمّل بعد ما يتسكّر التطبيق"
+        }
+      },
+      {
+        "id": "checked",
+        "title": {
+          "en": "The server checks that the photo arrived whole",
+          "ar": "السيرفر بيتأكد إن الصورة وصلت كاملة"
+        }
+      },
+      {
+        "id": "once",
+        "title": {
+          "en": "Each photo has an id, so it is saved once",
+          "ar": "كل صورة إلها رقم، فبتنحفظ مرة وحدة"
+        }
+      },
+      {
+        "id": "shown_progress",
+        "title": {
+          "en": "The user sees what was sent and what is waiting",
+          "ar": "المستخدم بيشوف شو انبعت وشو بيستنى"
+        }
+      }
+    ]
   }
 ]

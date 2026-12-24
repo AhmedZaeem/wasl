@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import wasl.core.AiEngine
@@ -21,7 +22,7 @@ import wasl.core.EngineState
 import wasl.core.TurnEvent
 import wasl.core.TurnRequest
 
-class ReviewSessionTest {
+class TalkSessionTest {
     private val review = challenge("a")
     private val pack = ChallengePack(listOf(review, DESIGN))
     private val store = MemoryProgressStore()
@@ -37,6 +38,10 @@ class ReviewSessionTest {
         override suspend fun cancelSignIn() = Unit
         override suspend fun signOut() = Unit
     }
+
+    private fun TestScope.session(challenge: Challenge, engine: AiEngine) = TalkSession(
+        ChallengeTopic(challenge, desk, store, Language.EN), store, engine, CardDesk(), backgroundScope,
+    )
 
     @Test
     fun the_answer_key_is_not_sent_before_it_is_revealed() = runTest {
@@ -66,7 +71,7 @@ class ReviewSessionTest {
 
     @Test
     fun what_the_user_types_counts_as_their_answer_and_is_kept() = runTest {
-        val session = ReviewSession(DESIGN, Language.EN, desk, store, engine, CardDesk(), backgroundScope)
+        val session = session(DESIGN, engine)
 
         session.send("Every comment gets its own id")
         runCurrent()
@@ -85,7 +90,7 @@ class ReviewSessionTest {
             override fun ask(request: TurnRequest): Flow<TurnEvent> =
                 flowOf(TurnEvent.Failed("provider_unreachable", "No network"))
         }
-        val session = ReviewSession(DESIGN, Language.EN, desk, store, offline, CardDesk(), backgroundScope)
+        val session = session(DESIGN, offline)
 
         session.send("Every comment gets its own id")
         runCurrent()
@@ -95,12 +100,35 @@ class ReviewSessionTest {
     }
 
     @Test
+    fun a_retry_asks_again_without_adding_to_the_answer() = runTest {
+        var isOffline = true
+        val flaky = object : AiEngine by engine {
+            override fun ask(request: TurnRequest): Flow<TurnEvent> =
+                if (isOffline) flowOf(TurnEvent.Failed("provider_unreachable", "No network")) else engine.ask(request)
+        }
+        val session = session(DESIGN, flaky)
+        session.send("Every comment gets its own id")
+        runCurrent()
+
+        isOffline = false
+        session.retry()
+        runCurrent()
+
+        assertEquals("Every comment gets its own id", store.read().stateOf("design").answer)
+        assertEquals(
+            listOf(ChatItem.User("Every comment gets its own id"), ChatItem.Assistant("Why?")),
+            session.chat.ui.value.items,
+        )
+        assertEquals(2, store.read().stateOf("design").messages.size)
+    }
+
+    @Test
     fun an_earlier_talk_is_shown_again() = runTest {
-        val first = ReviewSession(review, Language.EN, desk, store, engine, CardDesk(), backgroundScope)
+        val first = session(review, engine)
         first.send("Is it the loop?")
         runCurrent()
 
-        val second = ReviewSession(review, Language.EN, desk, store, engine, CardDesk(), backgroundScope)
+        val second = session(review, engine)
 
         assertEquals(listOf(ChatItem.User("Is it the loop?"), ChatItem.Assistant("Why?")), second.chat.ui.value.items)
     }

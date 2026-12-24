@@ -48,6 +48,8 @@ public class ProgressFile(private val file: File) : ProgressStore, ReceiptStore 
         }
     }
 
+    override suspend fun clear(): Unit = mutex.withLock { save(Saved()) }
+
     override suspend fun find(call: ToolCall): ToolResult? = mutex.withLock { load().resultOf(call) }
 
     override suspend fun runOnce(call: ToolCall, block: suspend () -> ToolResult): ToolResult = mutex.withLock {

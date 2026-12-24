@@ -17,6 +17,9 @@ public class ChallengePack(public val challenges: List<Challenge>) {
 
     public operator fun contains(id: String): Boolean = id in byId
 
+    public operator fun plus(added: List<Challenge>): ChallengePack =
+        if (added.isEmpty()) this else ChallengePack(challenges + added)
+
     public companion object {
         public fun builtIn(language: Language = Language.EN): ChallengePack {
             val file = checkNotNull(ChallengePack::class.java.getResourceAsStream("/lgtm/pack.json"))

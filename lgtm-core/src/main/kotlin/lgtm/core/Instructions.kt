@@ -2,6 +2,10 @@ package lgtm.core
 
 import kotlinx.serialization.json.JsonPrimitive
 
+internal const val WRITING_RULES: String =
+    "When the user wants a new challenge, call write_challenge. Write short, realistic code with exactly one problem, " +
+        "and check that the problem is real. In the talk, never say what the problem is or where it is."
+
 public fun instructions(challenge: Challenge, state: ReviewState, language: Language): String = buildString {
     appendLine("You are a senior engineer who helps the user with one short code challenge.")
     appendLine("Ask one question at a time and keep each answer under 120 words.")
@@ -15,11 +19,15 @@ public fun instructions(challenge: Challenge, state: ReviewState, language: Lang
     if (state.answer.isNotEmpty()) {
         appendLine("What the user has written: ${JsonPrimitive(state.answer)}")
     }
+    if (state.isFinished) appendLine(WRITING_RULES)
     appendLine("Answer in ${language.englishName}.")
 }
 
 private fun StringBuilder.review(challenge: Challenge, state: ReviewState) {
     val issue = challenge.issue
+    if (challenge.isOwn) {
+        appendLine("An AI wrote this challenge, so its answer can be wrong. If the user shows that it is, say so.")
+    }
     when {
         state.isRevealed && issue != null -> {
             appendLine("The answer is open: lines ${issue.lines.first} to ${issue.lines.last}. ${issue.title}. ${issue.why}")
