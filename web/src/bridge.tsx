@@ -1,12 +1,12 @@
 import { EngineLink } from './engineLink.ts';
-import { APPS, createClient, mount } from './mount.tsx';
+import { createClient, mount } from './mount.tsx';
 import { webviewVersion } from './page.ts';
 import { HomeScreen } from './screens.tsx';
 
 declare const SDK_VERSION: string;
 
 const client = createClient();
-const link = new EngineLink(client, APPS, {
+const link = new EngineLink(client, location.hostname, {
   sdk: SDK_VERSION,
   webview: webviewVersion(navigator.userAgent),
 });

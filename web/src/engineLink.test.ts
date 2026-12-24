@@ -2,11 +2,10 @@ import { expect, test, vi } from 'vitest';
 import { FakeClient, FakeSession, says } from '../test/fakeClient.ts';
 import type { Answer } from '../test/fakeClient.ts';
 import { FakePort, settle } from '../test/fakePort.ts';
-import { appOrigins } from './appOrigins.ts';
 import { EngineLink } from './engineLink.ts';
 
-const ORIGIN = 'android-app://wasl.example/app.lgtm';
-const ORIGINS = appOrigins('wasl.example', ['app.azma', 'app.lgtm']);
+const HOST = 'wasl.example';
+const APP = 'android-app://wasl.example';
 
 const offer = (origin: string, port: FakePort): MessageEvent => (
   { origin, ports: [port], data: '' } as unknown as MessageEvent
@@ -15,9 +14,9 @@ const offer = (origin: string, port: FakePort): MessageEvent => (
 function open(...answers: Answer[]) {
   const session = new FakeSession(...answers);
   const client = new FakeClient(session);
-  const link = new EngineLink(client, ORIGINS, { sdk: '1', webview: '2' });
+  const link = new EngineLink(client, HOST, { sdk: '1', webview: '2' });
   const port = new FakePort();
-  link.accept(offer(ORIGIN, port));
+  link.accept(offer(APP, port));
   return { client, link, port, session };
 }
 
@@ -44,9 +43,9 @@ test('answers a question from the app', async () => {
 });
 
 test.each([
-  'https://evil.example', 'https://wasl.example', 'android-app://wasl.example/app.evil', 'android-app://evil.example/app.lgtm',
+  'https://evil.example', 'https://wasl.example', 'android-app://evil.example', 'android-app://wasl.example.evil', 'null',
 ])('ignores a port from %s', (origin) => {
-  const link = new EngineLink(new FakeClient(), ORIGINS, { sdk: '1', webview: '2' });
+  const link = new EngineLink(new FakeClient(), HOST, { sdk: '1', webview: '2' });
   const port = new FakePort();
 
   link.accept(offer(origin, port));
@@ -59,7 +58,7 @@ test('a new port takes over, and each question is answered once', async () => {
   const { link, session } = open(says('one'));
   const next = new FakePort();
   next.epoch = 'e2';
-  link.accept(offer(ORIGIN, next));
+  link.accept(offer(APP, next));
   next.receive('init');
   next.receive('init');
   ask(next);
@@ -79,7 +78,7 @@ test('a new port stops the answer that was running for the old one', async () =>
   ask(port);
   await vi.waitFor(() => expect(signal).toBeDefined());
 
-  link.accept(offer(ORIGIN, new FakePort()));
+  link.accept(offer(APP, new FakePort()));
 
   expect(signal?.aborted).toBe(true);
 });
@@ -87,7 +86,7 @@ test('a new port stops the answer that was running for the old one', async () =>
 test('a change of account before the app spoke waits for its init', () => {
   const { client, link } = open();
   const next = new FakePort();
-  link.accept(offer(ORIGIN, next));
+  link.accept(offer(APP, next));
 
   expect(() => client.change({ status: 'noWallet' })).not.toThrow();
   expect(next.of('state')).toEqual([]);

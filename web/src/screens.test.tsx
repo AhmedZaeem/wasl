@@ -7,7 +7,7 @@ import { FakePort } from '../test/fakePort.ts';
 import { HomeScreen, SheetScreen } from './screens.tsx';
 import { SheetLink } from './sheetLink.ts';
 
-const APP = 'android-app://wasl.example/app.lgtm';
+const APP = 'android-app://wasl.example';
 
 const show = async (screen: ReactNode): Promise<HTMLElement> => {
   const root = document.createElement('div');
@@ -25,7 +25,7 @@ beforeEach(() => {
 
 test('the sheet waits for the app, then shows the chat', async () => {
   const client = new AiConnect();
-  const link = new SheetLink(client, [APP]);
+  const link = new SheetLink(client, 'wasl.example');
   const root = await show(<SheetScreen client={client} link={link} locale="ar" />);
   expect(root.textContent).toContain('بانتظار التطبيق');
   expect(root.querySelector('textarea')).toBeNull();
