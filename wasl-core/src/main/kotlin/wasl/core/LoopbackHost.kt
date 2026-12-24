@@ -40,6 +40,7 @@ public class LoopbackHost internal constructor(
     private val places = Semaphore(MAX_CONNECTIONS)
     private val lock = Any()
     private var page: PageSocket? = null
+    private var tokens = listOf(token)
     private var isClosed = false
     private val address get() = "$LOOPBACK:${server.localPort}"
 
@@ -129,11 +130,26 @@ public class LoopbackHost internal constructor(
     }
 
     private fun isProven(opened: PageSocket): Boolean {
-        val proof = PageProof(token, address, randomEpoch())
-        val answer = opened.readText(MAX_PROOF)?.let(proof::answer) ?: return false
-        opened.send(answer)
-        return opened.readText(MAX_PROOF)?.let(proof::accepts) ?: false
+        val pageNonce = opened.readText(MAX_PROOF)?.takeIf(PageProof::isNonce) ?: return false
+        val appNonce = randomEpoch()
+        val proofs = synchronized(lock) { tokens }.map { PageProof(it, address, pageNonce, appNonce) }
+        opened.send((listOf(appNonce) + proofs.map(PageProof::ofApp)).joinToString("."))
+        val answer = opened.readText(MAX_PROOF) ?: return false
+        val proof = proofs.firstOrNull { it.accepts(answer) } ?: return false
+        if (proof.token == token) return isRenewed(opened, proof.nextToken())
+        opened.send("proven")
+        return keepOnly(proof.token)
     }
+
+    private fun isRenewed(opened: PageSocket, next: String): Boolean {
+        val isOffered = synchronized(lock) { (token in tokens).also { if (it) tokens = listOf(token, next) } }
+        if (!isOffered) return false
+        opened.send("renew")
+        return opened.readText(MAX_PROOF) == "kept" && keepOnly(next)
+    }
+
+    private fun keepOnly(kept: String): Boolean =
+        synchronized(lock) { (kept in tokens).also { if (it) tokens = listOf(kept) } }
 
     private fun replacePage(opened: PageSocket): Boolean {
         val old = synchronized(lock) {

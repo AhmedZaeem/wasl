@@ -24,8 +24,10 @@ const ending = new Promise<Ending>((resolve) => {
   });
   keepConnected(() => new WebSocket(`ws://${location.host}/wasl`, 'wasl'), { token, host: location.host }, {
     connect: (port) => link.connect(port),
+    resume: (port) => link.resume(port),
     lost: () => link.lost(),
     ended: (how) => {
+      link.end();
       resolve(how);
       if (how === 'gone') {
         void wipe(client);

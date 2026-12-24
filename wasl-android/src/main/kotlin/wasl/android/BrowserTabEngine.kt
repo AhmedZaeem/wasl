@@ -26,13 +26,22 @@ import wasl.core.ToolHost
 import wasl.core.TurnEvent
 import wasl.core.TurnRequest
 
-public class BrowserTabEngine(
+public class BrowserTabEngine private constructor(
     context: Context,
-    page: SheetConfig,
+    private val site: SheetConfig?,
+    chosen: String?,
     config: EngineConfig,
     tools: ToolHost,
-    onRejected: (Decoded.Rejected) -> Unit = {},
+    onRejected: (Decoded.Rejected) -> Unit,
 ) : AiEngine, AutoCloseable {
+    public constructor(
+        context: Context,
+        page: SheetConfig,
+        config: EngineConfig,
+        tools: ToolHost,
+        onRejected: (Decoded.Rejected) -> Unit = {},
+    ) : this(context, page, page.browser, config, tools, onRejected)
+
     private class Host(val activity: ComponentActivity, val launcher: ActivityResultLauncher<Intent>)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -41,28 +50,51 @@ public class BrowserTabEngine(
     private var shows = 0
     private val browser = CustomTabBrowser(
         context = context.applicationContext,
-        config = page,
+        chosen = chosen,
+        site = site?.origin,
         screenHeight = { 0 },
         launch = { intent -> host?.launcher?.launch(intent) },
-        intentFor = { browser, session -> tabIntent(page, browser, session) },
+        intentFor = { browser, session -> tabIntent(address(), browser, session).keepingAwake(context) },
     )
+    private val local: LocalTabBrowser? = if (site == null) {
+        val pages = LocalPages(context.applicationContext.assets)
+        LocalTabBrowser(browser, scope) { events -> pageServer(pages, events) }
+    } else {
+        null
+    }
     private val app = object : TabApp {
         override val isInFront: StateFlow<Boolean> = inFront
 
         override fun showTab(): Boolean {
             val activity = host?.activity ?: return false
             val tab = browser.again() ?: return false
-            val address = page.url.toUri().buildUpon().fragment("wasl-${++shows}").build()
+            val address = address().toUri().buildUpon().fragment("wasl-${++shows}").build()
             activity.startActivity(tab.setData(address).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
             return true
         }
 
-        override fun showApp() = this@BrowserTabEngine.showApp()
+        override fun showApp() {
+            val activity = host?.activity ?: return
+            activity.startActivity(
+                Intent(activity, activity.javaClass)
+                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+        }
     }
     private val channel =
-        TabChannel(page.origin, config, tools, browser, scope, SystemClock::elapsedRealtime, onRejected, app)
+        TabChannel(
+            origin = site?.origin.orEmpty(),
+            config = config,
+            tools = tools,
+            browser = local ?: browser,
+            scope = scope,
+            now = SystemClock::elapsedRealtime,
+            onRejected = onRejected,
+            app = app,
+        )
 
     override val state: StateFlow<EngineState> get() = channel.engine.state
+    public val pageOrigin: String? get() = site?.origin ?: local?.origin
     public val isTabVisible: StateFlow<Boolean> get() = channel.isVisible
 
     public fun attach(activity: ComponentActivity) {
@@ -96,11 +128,7 @@ public class BrowserTabEngine(
     }
 
     public fun showApp() {
-        val activity = host?.activity ?: return
-        activity.startActivity(
-            Intent(activity, activity.javaClass)
-                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        )
+        channel.showApp()
     }
 
     override fun ask(request: TurnRequest): Flow<TurnEvent> =
@@ -120,6 +148,19 @@ public class BrowserTabEngine(
 
     override fun close() {
         channel.finished()
+        local?.close()
         scope.cancel()
+    }
+
+    private fun address(): String = site?.url ?: checkNotNull(local).address
+
+    public companion object {
+        public fun local(
+            context: Context,
+            config: EngineConfig,
+            tools: ToolHost,
+            browser: String? = null,
+            onRejected: (Decoded.Rejected) -> Unit = {},
+        ): BrowserTabEngine = BrowserTabEngine(context, null, browser, config, tools, onRejected)
     }
 }

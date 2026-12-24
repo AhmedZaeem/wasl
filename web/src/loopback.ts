@@ -12,6 +12,7 @@ export type Ending = 'gone' | 'stranger' | 'replaced';
 
 export interface PortUser {
   connect(port: WaslPort): void;
+  resume(port: WaslPort): void;
   lost(): void;
   ended(ending: Ending): void;
 }
@@ -44,13 +45,22 @@ export async function signFor(token: string, text: string): Promise<string> {
   return toBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(text))));
 }
 
-async function proofFor(answer: string, nonce: string, { token, host }: Secret): Promise<string | null> {
-  const [appNonce, appProof] = answer.split('.');
-  const expected = await signFor(token, `app|${host}|${nonce}|${appNonce}`);
-  return appProof === expected ? signFor(token, `page|${host}|${nonce}|${appNonce}`) : null;
+interface Proofs {
+  own: string;
+  next: string;
 }
 
-export function keepConnected(open: () => WebSocket, secret: Secret, user: PortUser): void {
+async function proofsFor(answer: string, nonce: string, { token, host }: Secret): Promise<Proofs | null> {
+  const [appNonce, ...offered] = answer.split('.');
+  const sign = (purpose: string) => signFor(token, `${purpose}|${host}|${nonce}|${appNonce}`);
+  if (!offered.includes(await sign('app'))) {
+    return null;
+  }
+  return { own: await sign('page'), next: await sign('next') };
+}
+
+export function keepConnected(open: () => WebSocket, { token, host }: Secret, user: PortUser): void {
+  let current = token;
   let hasMet = false;
   let tries = 0;
 
@@ -59,29 +69,49 @@ export function keepConnected(open: () => WebSocket, secret: Secret, user: PortU
     const port: WaslPort = { postMessage: (message) => socket.send(message), onmessage: null };
     const nonce = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
     let isAnswered = false;
+    let next: string | null = null;
     let isProven = false;
     let isClosed = false;
 
     const prove = async (answer: string): Promise<void> => {
-      const proof = await proofFor(answer, nonce, secret);
+      const proofs = await proofsFor(answer, nonce, { token: current, host });
       if (isClosed) {
         return;
       }
-      if (!proof) {
+      if (!proofs) {
         socket.close();
         return;
       }
-      socket.send(proof);
+      next = proofs.next;
+      socket.send(proofs.own);
+    };
+
+    const begin = (verdict: string, renewed: string): void => {
+      if (verdict === 'renew') {
+        current = renewed;
+        sessionStorage.setItem(STORAGE_KEY, renewed);
+        socket.send('kept');
+      } else if (verdict !== 'proven') {
+        socket.close();
+        return;
+      }
+      const isBack = hasMet;
       isProven = true;
       hasMet = true;
       tries = 0;
-      user.connect(port);
+      if (isBack) {
+        user.resume(port);
+      } else {
+        user.connect(port);
+      }
     };
 
     socket.addEventListener('open', () => socket.send(nonce));
     socket.addEventListener('message', (event) => {
       if (isProven) {
         port.onmessage?.(event);
+      } else if (next) {
+        begin(String(event.data), next);
       } else if (!isAnswered) {
         isAnswered = true;
         void prove(String(event.data));

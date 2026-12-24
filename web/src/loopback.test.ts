@@ -76,6 +76,7 @@ async function until(isDone: () => boolean): Promise<void> {
 function connected() {
   const sockets: FakeSocket[] = [];
   const ports: WaslPort[] = [];
+  const resumed: WaslPort[] = [];
   const lost = vi.fn();
   const ended = vi.fn();
   keepConnected(
@@ -85,25 +86,34 @@ function connected() {
       return socket as unknown as WebSocket;
     },
     { token: TOKEN, host: HOST },
-    { connect: (port) => ports.push(port), lost, ended },
+    { connect: (port) => ports.push(port), resume: (port) => resumed.push(port), lost, ended },
   );
   const last = () => sockets.at(-1) as FakeSocket;
-  const prove = async (token = TOKEN) => {
-    last().opens();
-    const nonce = last().sent[0] as string;
-    last().says(`${APP_NONCE}.${await signFor(token, `app|${HOST}|${nonce}|${APP_NONCE}`)}`);
+  const answer = async (...tokens: string[]) => {
+    const socket = last();
+    socket.opens();
+    const nonce = socket.sent[0] as string;
+    const proofs = await Promise.all(tokens.map((token) => signFor(token, `app|${HOST}|${nonce}|${APP_NONCE}`)));
+    socket.says([APP_NONCE, ...proofs].join('.'));
+    return { socket, nonce };
+  };
+  const prove = async (verdict = 'proven', ...tokens: string[]) => {
+    const { socket, nonce } = await answer(...(tokens.length ? tokens : [TOKEN]));
+    await until(() => socket.sent.length === 2);
+    socket.says(verdict);
+    return nonce;
   };
   const retry = () => {
     last().closes();
     vi.advanceTimersByTime(1000);
   };
-  return { sockets, ports, lost, ended, prove, retry };
+  return { sockets, ports, resumed, lost, ended, answer, prove, retry };
 }
 
 test('gives a port once the app proved itself, and carries both ways', async () => {
   const { sockets, ports, prove } = connected();
   await prove();
-  await until(() => ports.length === 1);
+  expect(ports).toHaveLength(1);
   const heard = vi.fn();
   (ports[0] as WaslPort).onmessage = heard;
 
@@ -119,13 +129,13 @@ test('gives a port once the app proved itself, and carries both ways', async () 
 });
 
 test('gives an app with another token neither a proof nor a port', async () => {
-  const { sockets, ports, prove } = connected();
+  const { sockets, ports, answer } = connected();
   let closed = false;
   sockets[0]?.addEventListener('close', () => {
     closed = true;
   });
 
-  await prove('another-token-12345678');
+  await answer('another-token-12345678');
   await until(() => closed);
 
   expect(sockets[0]?.sent).toHaveLength(1);
@@ -134,13 +144,40 @@ test('gives an app with another token neither a proof nor a port', async () => {
 });
 
 test('takes one answer only', async () => {
-  const { ports, prove } = connected();
+  const { sockets, answer } = connected();
 
-  await Promise.all([prove(), prove()]);
-  await until(() => ports.length > 0);
+  await Promise.all([answer(TOKEN), answer(TOKEN)]);
+  await until(() => (sockets[0]?.sent.length ?? 0) > 2);
   await new Promise((resolve) => setImmediate(resolve));
 
+  expect(sockets[0]?.sent.filter((text) => text.length === 43)).toHaveLength(1);
+});
+
+test('gives no port before the app took the proof', async () => {
+  const { sockets, ports, answer } = connected();
+  await answer(TOKEN);
+  await until(() => sockets[0]?.sent.length === 2);
+
+  expect(ports).toHaveLength(0);
+  sockets[0]?.says('something else');
+
+  expect(ports).toHaveLength(0);
+});
+
+test('trades the token of the address for one that was never sent', async () => {
+  const { sockets, ports, resumed, prove, retry } = connected();
+
+  const nonce = await prove('renew');
+
+  const kept = await signFor(TOKEN, `next|${HOST}|${nonce}|${APP_NONCE}`);
+  expect(sessionStorage.getItem('wasl.token')).toBe(kept);
+  expect(sockets[0]?.sent.slice(2)).toEqual(['kept']);
   expect(ports).toHaveLength(1);
+
+  retry();
+  await prove('proven', 'an-older-token', kept);
+  expect(resumed).toHaveLength(1);
+  expect(sockets[1]?.sent).toHaveLength(2);
 });
 
 test('asks with a new nonce each time', () => {
@@ -152,23 +189,25 @@ test('asks with a new nonce each time', () => {
   expect(sockets[0]?.sent[0]).not.toBe(sockets[1]?.sent[0]);
 });
 
-test('connects again a second after the app went away', async () => {
-  const { sockets, ports, lost, prove } = connected();
+test('goes on a second after the socket was lost', async () => {
+  const { sockets, ports, resumed, lost, prove } = connected();
   await prove();
-  await until(() => ports.length === 1);
+  expect(ports).toHaveLength(1);
 
   sockets[0]?.closes();
   expect(lost).toHaveBeenCalledTimes(1);
   expect(sockets).toHaveLength(1);
   vi.advanceTimersByTime(1000);
   await prove();
-  await until(() => ports.length === 2);
+
+  expect(resumed).toHaveLength(1);
+  expect(ports).toHaveLength(1);
 });
 
 test('ends after five tries without the app it knew', async () => {
   const { sockets, ports, ended, prove, retry } = connected();
   await prove();
-  await until(() => ports.length === 1);
+  expect(ports).toHaveLength(1);
   retry();
   for (let attempt = 0; attempt < 4; attempt += 1) {
     retry();
@@ -195,7 +234,7 @@ test('a page that never met its app ends without calling it gone', () => {
 test('stops when another tab took its place', async () => {
   const { sockets, ports, lost, ended, prove } = connected();
   await prove();
-  await until(() => ports.length === 1);
+  expect(ports).toHaveLength(1);
 
   sockets[0]?.closes(4001);
   vi.advanceTimersByTime(10_000);

@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -37,10 +40,12 @@ import wasl.android.BrowserTabEngine
 import wasl.android.ChatPane
 import wasl.android.SheetConfig
 import wasl.android.WaslStrings
+import wasl.core.AiEngine
 import wasl.core.ApprovalCard
 import wasl.core.CardDesk
 import wasl.core.CardRow
 import wasl.core.ChatController
+import wasl.core.Decoded
 import wasl.core.Effect
 import wasl.core.EngineConfig
 import wasl.core.EngineState
@@ -49,6 +54,7 @@ import wasl.core.MemoryReceiptStore
 import wasl.core.NativeTool
 import wasl.core.ToolHost
 import wasl.core.ToolSpec
+import wasl.core.TurnEvent
 import wasl.core.TurnId
 import wasl.core.TurnRequest
 
@@ -88,7 +94,7 @@ public class TabActivity : ComponentActivity() {
         enableEdgeToEdge()
         val engine = chat.engine ?: newEngine().also { chat.engine = it }
         val controller = chat.controller
-            ?: ChatController(engine, chat.viewModelScope, chat.desk).also { chat.controller = it }
+            ?: ChatController(Logged(engine), chat.viewModelScope, chat.desk).also { chat.controller = it }
         engine.attach(this)
         lifecycleScope.launch {
             var wasReady = engine.state.value is EngineState.Ready
@@ -107,22 +113,37 @@ public class TabActivity : ComponentActivity() {
         }
     }
 
-    private fun newEngine() = BrowserTabEngine(
-        context = this,
-        page = SheetConfig(
-            origin = intent.getStringExtra("origin") ?: "https://wasl.azaeem.cloud",
-            path = "/bridge/index.html",
-            browser = intent.getStringExtra("browser"),
-        ),
-        config = EngineConfig("openrouter/free"),
-        tools = ToolHost(
+    private inner class Logged(private val engine: AiEngine) : AiEngine by engine {
+        override fun ask(request: TurnRequest): Flow<TurnEvent> {
+            var pieces = 0
+            return engine.ask(request)
+                .onStart { log("asked") }
+                .onEach { event ->
+                    when (event) {
+                        is TurnEvent.Text -> pieces++
+                        is TurnEvent.ToolStarted -> log("tool ${event.call.name} started")
+                        is TurnEvent.ToolFinished -> log("tool ${event.call.name} finished")
+                        is TurnEvent.Failed -> log("failed ${event.code} after $pieces pieces")
+                        is TurnEvent.Done -> log("done after $pieces pieces")
+                    }
+                }
+        }
+    }
+
+    private fun newEngine(): BrowserTabEngine {
+        val origin = intent.getStringExtra("origin")
+        val browser = intent.getStringExtra("browser")
+        val config = EngineConfig("openrouter/free")
+        val tools = ToolHost(
             listOf(AmountTool()),
             GrantStore(SystemClock::elapsedRealtime),
             MemoryReceiptStore(),
             chat.desk,
-        ),
-        onRejected = { log("rejected ${it.reason} ${it.type}") },
-    )
+        )
+        val onRejected = { it: Decoded.Rejected -> log("rejected ${it.reason} ${it.type}") }
+        if (origin == null) return BrowserTabEngine.local(this, config, tools, browser, onRejected)
+        return BrowserTabEngine(this, SheetConfig(origin, "/bridge/index.html", browser), config, tools, onRejected)
+    }
 
     @Composable
     private fun Screen(engine: BrowserTabEngine, controller: ChatController) {
@@ -130,7 +151,13 @@ public class TabActivity : ComponentActivity() {
         val ui by controller.ui.collectAsState()
         Column(Modifier.safeDrawingPadding()) {
             Text(lineOf(state), Modifier.padding(16.dp))
-            Button({ engine.open() }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Button(
+                onClick = {
+                    engine.open()
+                    log("page ${engine.pageOrigin}")
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            ) {
                 Text(stringResource(R.string.connect))
             }
             ChatPane(

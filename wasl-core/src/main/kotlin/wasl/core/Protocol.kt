@@ -93,6 +93,7 @@ public object Protocol {
         is HostMessage.CancelSignIn,
         is HostMessage.SignOut,
         is HostMessage.Ping,
+        is HostMessage.Resumed,
         -> 1 * KB
     }
 
