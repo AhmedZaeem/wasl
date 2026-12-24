@@ -19,6 +19,7 @@
     <string name="next">Ask</string>
     <string name="tool_running">Working…</string>
     <string name="tool_done">Finished</string>
+    <string name="tool_not_run">Not done</string>
     <string name="account">Account</string>
     <string name="chat">Chat</string>
 </resources>

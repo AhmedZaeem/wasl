@@ -92,8 +92,10 @@ public class ChatController(
         }
     }
 
-    private fun List<ChatItem>.withResult(event: TurnEvent.ToolFinished): List<ChatItem> = map { item ->
-        if (item is ChatItem.Tool && item.call == event.call) item.copy(result = event.result) else item
+    private fun List<ChatItem>.withResult(event: TurnEvent.ToolFinished): List<ChatItem> {
+        val index = indexOfLast { it is ChatItem.Tool && it.call == event.call }
+        val finished = ChatItem.Tool(event.call, event.result)
+        return if (index < 0) this + finished else toMutableList().also { it[index] = finished }
     }
 }
 

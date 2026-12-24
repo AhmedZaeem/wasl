@@ -220,7 +220,9 @@ public class BridgeEngine(
     private fun approve(id: Long, call: ToolCall) {
         val asked = turnOf(call) ?: return reply(id, approved = false)
         asked.launch(id) {
-            reply(id, tools.authorize(call))
+            val approved = tools.authorize(call)
+            if (!approved) asked.events.trySend(TurnEvent.ToolFinished(call, ToolErrors.declined))
+            reply(id, approved)
         }
     }
 

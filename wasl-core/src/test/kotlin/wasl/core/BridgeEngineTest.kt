@@ -260,6 +260,10 @@ class BridgeEngineTest {
         runCurrent()
 
         assertEquals(JsonPrimitive("decline"), bridge.replyTo(1)["value"])
+        assertEquals(
+            listOf<TurnEvent>(TurnEvent.ToolFinished(callOf("write_note"), ToolErrors.declined)),
+            bridge.events,
+        )
     }
 
     @Test

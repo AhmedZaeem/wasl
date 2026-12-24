@@ -46,6 +46,7 @@ import wasl.core.NativeTool
 import wasl.core.ScriptStep
 import wasl.core.ScriptedAiEngine
 import wasl.core.ToolHost
+import wasl.core.ToolResult
 import wasl.core.ToolSpec
 import wasl.core.TurnId
 import wasl.core.TurnRequest
@@ -104,9 +105,13 @@ public class DemoActivity : ComponentActivity() {
         ChatPane(
             controller = controller,
             toolContent = { call, result ->
+                val status = when (result) {
+                    null -> R.string.tool_running
+                    is ToolResult.Ok -> R.string.tool_done
+                    is ToolResult.Error -> R.string.tool_not_run
+                }
                 Text(
-                    "${call.name}: " +
-                        stringResource(if (result == null) R.string.tool_running else R.string.tool_done),
+                    "${call.name}: " + stringResource(status),
                     style = MaterialTheme.typography.labelLarge,
                 )
             },
@@ -140,7 +145,7 @@ public class DemoActivity : ComponentActivity() {
 
     private fun change(say: Int, tool: String): List<ScriptStep> = listOf(
         ScriptStep.Say(getString(say)),
-        ScriptStep.Call(tool, JsonObject(emptyMap()), listOf(ScriptStep.Say("\n\n" + getString(R.string.say_kept)))),
+        ScriptStep.Call(tool, JsonObject(emptyMap()), listOf(ScriptStep.Say(getString(R.string.say_kept)))),
         ScriptStep.Say(getString(R.string.say_done)),
     )
 

@@ -203,6 +203,25 @@ class ChatControllerTest {
     }
 
     @Test
+    fun a_declined_call_keeps_the_text_around_it_apart() = runTest {
+        val controller = controller()
+        val call = ToolCall(TurnId("t1"), "c1", "write", JsonObject(emptyMap()))
+        start(controller)
+
+        emit(TurnEvent.Text("One."), TurnEvent.ToolFinished(call, ToolErrors.declined), TurnEvent.Text("Two."))
+
+        assertEquals(
+            listOf(
+                ChatItem.User("hi"),
+                ChatItem.Assistant("One."),
+                ChatItem.Tool(call, ToolErrors.declined),
+                ChatItem.Assistant("Two."),
+            ),
+            controller.ui.value.items,
+        )
+    }
+
+    @Test
     fun an_earlier_chat_is_shown_without_its_tool_messages() = runTest {
         val history = listOf(
             ChatMessage.User("first"),

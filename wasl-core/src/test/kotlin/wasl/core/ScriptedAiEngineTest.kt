@@ -57,6 +57,7 @@ class ScriptedAiEngineTest {
         assertTrue(write.written.isEmpty())
         assertEquals("Another way?", textOf(events))
         assertTrue(events.none { it is TurnEvent.ToolStarted })
+        assertEquals(ToolErrors.declined, assertIs<TurnEvent.ToolFinished>(events.first()).result)
     }
 
     @Test
