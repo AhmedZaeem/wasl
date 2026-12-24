@@ -27,6 +27,7 @@ public data class Challenge(
     val code: String,
     val issue: KnownIssue? = null,
     val rubric: List<RubricPoint> = emptyList(),
+    val isOwn: Boolean = false,
 ) {
     val lines: List<String> get() = code.lines()
 }

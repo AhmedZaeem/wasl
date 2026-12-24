@@ -54,6 +54,10 @@ public data class Progress(
     val reviews: Map<String, ReviewState> = emptyMap(),
     val results: List<Attempt> = emptyList(),
     val plan: WeekPlan? = null,
+    val own: List<OwnChallenge> = emptyList(),
+    val snippets: List<Snippet> = emptyList(),
+    val coach: List<ChatMessage> = emptyList(),
+    val isWelcomed: Boolean = false,
 ) {
     public fun stateOf(challengeId: String): ReviewState = reviews[challengeId] ?: ReviewState()
 
@@ -64,6 +68,12 @@ public data class Progress(
 public fun skillLevels(results: List<Attempt>): Map<String, Int> = results
     .groupBy { it.skill }
     .mapValues { (_, attempts) -> attempts.takeLast(RESULTS_THAT_COUNT).map { it.score }.average().toInt() }
+
+public fun streak(results: List<Attempt>, today: LocalDate): Int {
+    val days = results.map { it.day }.toSet()
+    val last = if (today in days) today else today.minusDays(1)
+    return generateSequence(last) { it.minusDays(1) }.takeWhile { it in days }.count()
+}
 
 private const val TRIES_BEFORE_REVEAL = 2
 private const val RESULTS_THAT_COUNT = 5

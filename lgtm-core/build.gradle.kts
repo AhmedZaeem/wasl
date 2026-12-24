@@ -25,6 +25,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.sqlite.jdbc)
     testRuntimeOnly(libs.junit.launcher)
 }
 

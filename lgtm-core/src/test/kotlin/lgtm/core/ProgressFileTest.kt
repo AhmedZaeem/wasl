@@ -12,6 +12,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import wasl.core.ChatMessage
 import wasl.core.ToolCall
 import wasl.core.ToolErrors
 import wasl.core.ToolResult
@@ -49,6 +50,35 @@ class ProgressFileTest {
 
         assertEquals(ToolResult.Ok("1"), result)
         assertEquals(1, again.read().stateOf("a").hints)
+    }
+
+    @Test
+    fun written_challenges_code_and_the_coach_survive_a_restart() = runTest {
+        val snippet = Snippet("code-1", "val a = 1", TODAY, Verdict(true, "Good", emptyList()))
+        ProgressFile(file).update {
+            it.copy(own = listOf(OWN), snippets = listOf(snippet), coach = listOf(ChatMessage.User("hi")), isWelcomed = true)
+        }
+
+        val again = ProgressFile(file).read()
+
+        assertEquals(listOf(OWN), again.own)
+        assertEquals(listOf(snippet), again.snippets)
+        assertEquals(1, again.coach.size)
+        assertTrue(again.isWelcomed)
+    }
+
+    @Test
+    fun clearing_leaves_nothing_in_the_file() = runTest {
+        val store = ProgressFile(file)
+        store.runOnce(call) {
+            store.update { it.copy(own = listOf(OWN)) }
+            ToolResult.Ok("\"secret\"")
+        }
+
+        store.clear()
+
+        assertEquals(Progress(), store.progress.value)
+        assertEquals("{}", file.readText())
     }
 
     @Test
@@ -107,6 +137,17 @@ class ProgressFileTest {
 
         assertEquals(Progress(), store.read())
         assertEquals("{not json", File(folder, "progress.json.broken").readText())
+    }
+
+    @Test
+    fun clearing_also_deletes_the_file_kept_aside() = runTest {
+        file.writeText("{not json")
+        val store = ProgressFile(file)
+        store.read()
+
+        store.clear()
+
+        assertEquals(false, File(folder, "progress.json.broken").exists())
     }
 
     @Test

@@ -16,7 +16,11 @@ internal class MainActivity : ComponentActivity() {
     private val model by viewModels<LgtmViewModel> {
         viewModelFactory {
             initializer {
-                LgtmViewModel(createSavedStateHandle(), ProgressFile(File(filesDir, "progress.json")))
+                LgtmViewModel(
+                    saved = createSavedStateHandle(),
+                    file = ProgressFile(File(filesDir, "progress.json")),
+                    linkOf = { tools -> WalletLink(applicationContext, tools) },
+                )
             }
         }
     }
@@ -24,6 +28,7 @@ internal class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        model.attach(this)
         setContent { LgtmApp(model) }
     }
 

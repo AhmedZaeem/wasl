@@ -7,10 +7,12 @@ import wasl.core.ToolInputError
 public data class PlanChange(val day: LocalDate, val skill: String, val level: Int)
 
 public class ReviewDesk(
-    public val pack: ChallengePack,
+    private val builtIn: ChallengePack,
     private val store: ProgressStore,
     private val today: () -> LocalDate,
 ) {
+    public val pack: ChallengePack get() = packOf(store.progress.value)
+
     public suspend fun open(challenge: Challenge) {
         change(challenge) { if (it.isFinished && it.finishedOn != today()) ReviewState() else it }
     }
@@ -41,6 +43,20 @@ public class ReviewDesk(
     public suspend fun openAnswer(challenge: Challenge): KnownIssue {
         giveUp(challenge)
         return reveal(challenge)
+    }
+
+    public suspend fun openHint(challenge: Challenge) {
+        change(challenge) { if (it.isFinished || it.hints >= Hints.MAX) it else it.copy(hints = it.hints + 1) }
+    }
+
+    public suspend fun remove(challenge: Challenge) {
+        store.update { progress ->
+            val left = progress.copy(
+                own = progress.own.filter { it.id != challenge.id },
+                reviews = progress.reviews - challenge.id,
+            )
+            left.copy(plan = progress.plan?.let { replaced(it, left) })
+        }
     }
 
     public suspend fun finish(challenge: Challenge) {
@@ -90,12 +106,12 @@ public class ReviewDesk(
 
     internal suspend fun daysBefore(changes: List<PlanChange>): List<PlanDay> {
         val plan = planIn(store.read())
-        changed(plan, changes)
+        changed(plan, changes, pack)
         return changes.map { change -> plan.days.first { it.date == change.day } }
     }
 
     internal suspend fun changePlan(changes: List<PlanChange>): WeekPlan =
-        checkNotNull(store.update { it.copy(plan = changed(planIn(it), changes)) }.plan)
+        checkNotNull(store.update { it.copy(plan = changed(planIn(it), changes, packOf(it))) }.plan)
 
     private suspend fun change(challenge: Challenge, next: (ReviewState) -> ReviewState) {
         store.update { it.with(challenge.id, next(it.stateOf(challenge.id))) }
@@ -143,17 +159,25 @@ public class ReviewDesk(
 
     private fun String.plain(): String = lowercase().split(SPACES).filter { it.isNotEmpty() }.joinToString(" ")
 
+    public fun packOf(progress: Progress): ChallengePack = builtIn + progress.own.map { it.toChallenge() }
+
     private fun planIn(progress: Progress): WeekPlan = progress.plan
         ?.takeIf { plan -> today() in plan.days.first().date..plan.days.last().date }
-        ?.takeIf { plan -> plan.days.all { it.challengeId in pack } }
-        ?: Planner.week(today(), progress.results, pack)
+        ?.takeIf { plan -> plan.days.all { it.challengeId in packOf(progress) } }
+        ?: Planner.week(today(), progress.results, packOf(progress))
 
-    private fun changed(plan: WeekPlan, changes: List<PlanChange>): WeekPlan {
-        val chosen = changes.associate { it.day to challengeFor(plan, it) }
+    private fun replaced(plan: WeekPlan, progress: Progress): WeekPlan {
+        val pack = packOf(progress)
+        val fresh = Planner.week(plan.days.first().date, progress.results, pack).days.associateBy { it.date }
+        return WeekPlan(plan.days.map { if (it.challengeId in pack) it else fresh.getValue(it.date) })
+    }
+
+    private fun changed(plan: WeekPlan, changes: List<PlanChange>, pack: ChallengePack): WeekPlan {
+        val chosen = changes.associate { it.day to challengeFor(plan, it, pack) }
         return WeekPlan(plan.days.map { chosen[it.date]?.on(it.date) ?: it })
     }
 
-    private fun challengeFor(plan: WeekPlan, change: PlanChange): Challenge {
+    private fun challengeFor(plan: WeekPlan, change: PlanChange, pack: ChallengePack): Challenge {
         if (change.day < today()) throw ToolInputError("day_has_passed", "${change.day} has passed.")
         if (plan.days.none { it.date == change.day }) {
             throw ToolInputError("unknown_day", "The plan ends on ${plan.days.last().date}.")

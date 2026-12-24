@@ -9,6 +9,7 @@ public interface ProgressStore {
     public val progress: StateFlow<Progress>
     public suspend fun read(): Progress
     public suspend fun update(change: (Progress) -> Progress): Progress
+    public suspend fun clear()
 }
 
 public class MemoryProgressStore : ProgressStore {
@@ -19,4 +20,8 @@ public class MemoryProgressStore : ProgressStore {
     override suspend fun read(): Progress = current.value
 
     override suspend fun update(change: (Progress) -> Progress): Progress = current.updateAndGet(change)
+
+    override suspend fun clear() {
+        current.value = Progress()
+    }
 }
