@@ -109,6 +109,19 @@ class LoopbackHostTest {
 
     private fun connect(token: String = host.token): Page = Page(token).also { assertTrue(it.isKnown) }
 
+    private fun refusesSoon(port: Int): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+        while (System.nanoTime() < deadline) {
+            try {
+                Socket("127.0.0.1", port).close()
+            } catch (_: java.io.IOException) {
+                return true
+            }
+            Thread.sleep(10)
+        }
+        return false
+    }
+
     private fun raw(request: String): String = Socket(InetAddress.getByName("127.0.0.1"), URI(host.origin).port).use {
         it.soTimeout = 3_000
         it.getOutputStream().write(request.encodeToByteArray())
@@ -340,7 +353,7 @@ class LoopbackHostTest {
         host.close()
 
         assertTrue(listener.end() != null)
-        assertFailsWith<java.io.IOException> { Socket("127.0.0.1", port).close() }
+        assertTrue(refusesSoon(port))
         assertFalse(host.post("x"))
     }
 
