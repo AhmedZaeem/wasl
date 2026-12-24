@@ -9,8 +9,10 @@ const shell = (...args: string[]): string => (
   execFileSync(adb, ['-s', serial, ...args], { encoding: 'utf8', timeout: 20_000 }).trim()
 );
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+const now = (): string => shell('shell', 'echo $EPOCHREALTIME').slice(0, -3);
+let since = now();
 const log = (): string[] => (
-  shell('logcat', '-d', '-v', 'raw', '-s', 'WaslSpike:I').split('\n').filter((line) => !line.startsWith('---'))
+  shell('logcat', '-d', '-v', 'raw', '-T', since, '-s', 'WaslSpike:I').split('\n').filter((line) => !line.startsWith('---'))
 );
 
 async function until<T>(what: string, read: () => T | undefined | false | Promise<T | undefined | false>): Promise<T> {
@@ -82,7 +84,7 @@ class Page {
 
 async function launch(): Promise<Page> {
   shell('shell', 'am', 'force-stop', 'wasl.spike');
-  shell('logcat', '-c');
+  since = now();
   shell('shell', 'am', 'start', '-W', '-n', ACTIVITY);
   const page = await Page.open();
   await until('noWallet', () => log().some((line) => line.startsWith('state NeedsAccount')));
