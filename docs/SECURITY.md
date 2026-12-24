@@ -23,6 +23,7 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 | The sheet goes to another page | The channel ends at once and the next page starts with a new epoch | `SheetChannelTest` |
 | A sheet card is answered while the app is hidden | It is declined when the app is hidden or has less than 240 dp above the tab | `SheetChannelTest` |
 | Another app connects to `LoopbackHost` | The socket needs the page's origin and a proof made from the page's token | `LoopbackHostTest`, `PageProofTest` |
+| Another app gets the page's token | The address names one browser, the chosen or the default one. No other app that offers tabs is used | `BrowserSheetTest` |
 | Another app takes the port after ours is gone | The app proves itself first, and the page never sends the token. After five failed tries the page disconnects the wallet, clears its storage and stops | `loopback.test.ts`. Tried in desktop Chromium with a fake server on the port |
 | Another app holds connections open | 32 at most, and each has 10 seconds in total to finish or prove itself | `LoopbackHostTest` |
 | An account key is left on a port another app can take later | The local page offers the wallet only, and its CSP names no remote host | `walletClient.test.ts`, `LoopbackHostTest` |

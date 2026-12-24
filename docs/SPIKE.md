@@ -97,6 +97,22 @@ On the realme 12 Pro 5G with Brave 1.101.68, the bridge page answered after 60 s
 
 To run it again: `adb shell am start -n wasl.spike/.TabProbeActivity`, then read the `wasl-tab` log for 190 s.
 
+### Page from the app itself
+
+`TabActivity` in `:spike` serves the page on `127.0.0.1`. Same emulator and Chrome, 2026-12-24, target SDK 37, no wallet. The connected state, the tool call and the answer were forged in the page.
+
+| Tried | Result |
+| --- | --- |
+| A question, the approval card, the tool and the answer | Pass. The tool ran once |
+| A question after 65 s and 5 min hidden | Pass. The tab came back without a reload, the socket connected again after about 1 s, and the page got the question once |
+| The approval card left open for 90 s | **Fail.** Chrome closes the socket of the sleeping page, and the new connection ends the answer with `engine_restarted` |
+| An answer held back with the tab hidden | The page stopped at about 60 s and the chat said so |
+| The tab in front for 5 min | Android froze the app after 60 to 90 s. The page kept its connection |
+| The app killed while the tab was hidden | The page said it had ended once it was shown, and its storage was empty |
+| The token in system output | **Fail.** `WindowManager` writes the tab's address with the token to logcat, and `dumpsys activity` shows it. Reading either needs adb or a system permission. It was not in our log, the notifications or the app's files |
+
+Android 17 also has a `USE_LOOPBACK_INTERFACE` permission. This image enforces it only for apps that target a higher SDK than 37, so `:spike` does not declare it. Chrome does. Check it again before raising the target SDK. The app only serves cleartext, so its network security config needs no change.
+
 ### Run the WebView checks again
 
 With `:spike` installed on a device:
