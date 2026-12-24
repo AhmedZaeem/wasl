@@ -15,6 +15,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".SheetActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity
             android:name=".SpikeActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden"
             android:exported="true"
