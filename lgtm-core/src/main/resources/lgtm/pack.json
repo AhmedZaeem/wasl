@@ -1,0 +1,184 @@
+[
+  {
+    "id": "page-offset",
+    "kind": "BUG",
+    "skill": "kotlin",
+    "level": 1,
+    "language": "kotlin",
+    "title": {
+      "en": "The first page is missing",
+      "ar": "الصفحة الأولى ناقصة"
+    },
+    "code": "class Pager<T>(private val items: List<T>, private val size: Int) {\n    val pageCount: Int\n        get() = (items.size + size - 1) / size\n\n    fun all(): List<T> = (1..pageCount).flatMap(::page)\n\n    fun page(number: Int): List<T> {\n        val offset = number * size\n        return items.drop(offset).take(size)\n    }\n}",
+    "issue": {
+      "id": "offset",
+      "first": 8,
+      "last": 8,
+      "title": {
+        "en": "The offset skips a whole page",
+        "ar": "الإزاحة بتتخطى صفحة كاملة"
+      },
+      "why": {
+        "en": "Page numbers start at 1, so page 1 has to start at item 0. Multiplying number by size starts it at item size.",
+        "ar": "أرقام الصفحات بتبدا من 1، فالصفحة 1 لازم تبدا من العنصر 0. ضرب number بـ size بيبدّيها من العنصر رقم size."
+      },
+      "hints": [
+        {
+          "en": "Take five items and a page size of two. Which items does page 1 return?",
+          "ar": "خد خمس عناصر وحجم الصفحة اتنين. شو العناصر اللي بترجعها الصفحة 1؟"
+        },
+        {
+          "en": "all() counts pages from 1. Follow the first number into page().",
+          "ar": "all() بتعد الصفحات من 1. امشِ ورا أول رقم لجوّا page()."
+        }
+      ]
+    }
+  },
+  {
+    "id": "cancel-swallowed",
+    "kind": "REVIEW",
+    "skill": "coroutines",
+    "level": 2,
+    "language": "kotlin",
+    "title": {
+      "en": "The retry that hides a cancel",
+      "ar": "إعادة محاولة بتخبي الإلغاء"
+    },
+    "code": "suspend fun <T> retry(times: Int, block: suspend () -> T): T? {\n    repeat(times) {\n        try {\n            return block()\n        } catch (e: Exception) {\n            println(\"Attempt ${it + 1} failed: $e\")\n        }\n    }\n    return null\n}",
+    "issue": {
+      "id": "catch",
+      "first": 5,
+      "last": 7,
+      "title": {
+        "en": "CancellationException is caught and hidden",
+        "ar": "CancellationException بينمسك وبيختفي"
+      },
+      "why": {
+        "en": "Catching Exception also catches CancellationException. The caller was cancelled, yet retry keeps trying and then returns null as if the work had failed.",
+        "ar": "مسك Exception بيمسك كمان CancellationException. اللي نادى الدالة انلغى، بس retry بتضل تحاول وبعدين بترجع null كأن الشغل فشل."
+      },
+      "hints": [
+        {
+          "en": "What happens if the screen closes while block() is waiting?",
+          "ar": "شو بيصير إذا الشاشة تسكّرت و block() لسا بتستنى؟"
+        },
+        {
+          "en": "How do coroutines tell a function that it was cancelled?",
+          "ar": "كيف الـ coroutines بتخبر الدالة إنها انلغت؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "stale-user",
+    "kind": "REVIEW",
+    "skill": "compose",
+    "level": 2,
+    "language": "kotlin",
+    "title": {
+      "en": "The card that shows the wrong user",
+      "ar": "كرت بيعرض المستخدم الغلط"
+    },
+    "code": "@Composable\nfun UserCard(userId: String, api: UserApi) {\n    var user by remember { mutableStateOf<User?>(null) }\n\n    LaunchedEffect(Unit) {\n        user = api.load(userId)\n    }\n\n    Text(user?.name ?: \"Loading\")\n}",
+    "issue": {
+      "id": "key",
+      "first": 5,
+      "last": 6,
+      "title": {
+        "en": "The effect never restarts",
+        "ar": "الـ effect ما بيرجع يشتغل"
+      },
+      "why": {
+        "en": "LaunchedEffect(Unit) runs once. When userId changes, the card keeps the first user. Use userId as the key.",
+        "ar": "LaunchedEffect(Unit) بيشتغل مرة وحدة. لما userId يتغيّر، الكرت بيضل على أول مستخدم. حط userId كمفتاح."
+      },
+      "hints": [
+        {
+          "en": "The same card gets a new userId. Which lines run again?",
+          "ar": "نفس الكرت وصله userId جديد. أي سطور بترجع تشتغل؟"
+        },
+        {
+          "en": "What does the argument of LaunchedEffect decide?",
+          "ar": "شو بتقرر القيمة اللي بتنعطى لـ LaunchedEffect؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "quoted-author",
+    "kind": "REVIEW",
+    "skill": "sql",
+    "level": 1,
+    "language": "kotlin",
+    "title": {
+      "en": "The note search that reads too much",
+      "ar": "بحث ملاحظات بيقرا أكتر من اللازم"
+    },
+    "code": "fun findNotes(db: Connection, author: String): List<String> {\n    val sql = \"SELECT body FROM notes WHERE author = '$author'\"\n    db.createStatement().use { statement ->\n        statement.executeQuery(sql).use { rows ->\n            return buildList {\n                while (rows.next()) add(rows.getString(\"body\"))\n            }\n        }\n    }\n}",
+    "issue": {
+      "id": "injection",
+      "first": 2,
+      "last": 3,
+      "title": {
+        "en": "User text becomes part of the SQL",
+        "ar": "نص المستخدم صار جزء من الـ SQL"
+      },
+      "why": {
+        "en": "An author such as x' OR '1'='1 returns every note. Use prepareStatement with a ? and set the value.",
+        "ar": "اسم مثل x' OR '1'='1 بيرجّع كل الملاحظات. استعمل prepareStatement مع ? وحط القيمة لحالها."
+      },
+      "hints": [
+        {
+          "en": "What if the author's name contains a single quote?",
+          "ar": "شو لو اسم الكاتب فيه علامة اقتباس مفردة؟"
+        },
+        {
+          "en": "Who decides where the value ends: your code or the text?",
+          "ar": "مين بيقرر وين القيمة بتخلص: كودك ولا النص؟"
+        }
+      ]
+    }
+  },
+  {
+    "id": "offline-comments",
+    "kind": "DESIGN",
+    "skill": "design",
+    "level": 2,
+    "language": "text",
+    "title": {
+      "en": "Comments that work offline",
+      "ar": "تعليقات بتشتغل بدون نت"
+    },
+    "code": "An app lets people comment on photos.\nMany of them ride the metro and lose the network for minutes.\nA comment must never be lost and never appear twice.\nDescribe how you would send comments.",
+    "rubric": [
+      {
+        "id": "saved_first",
+        "title": {
+          "en": "The comment is saved on the phone before it is sent",
+          "ar": "التعليق بينحفظ عالتلفون قبل ما ينبعت"
+        }
+      },
+      {
+        "id": "own_id",
+        "title": {
+          "en": "The phone gives each comment an id, so a repeat is recognised",
+          "ar": "التلفون بيعطي كل تعليق رقم، فالتكرار بينعرف"
+        }
+      },
+      {
+        "id": "retry",
+        "title": {
+          "en": "Sending is retried when the network returns",
+          "ar": "الإرسال بينعاد لما يرجع النت"
+        }
+      },
+      {
+        "id": "shown_state",
+        "title": {
+          "en": "The user sees which comments are still waiting",
+          "ar": "المستخدم بيشوف أي تعليقات لسا بتستنى"
+        }
+      }
+    ]
+  }
+]

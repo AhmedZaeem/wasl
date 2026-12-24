@@ -16,7 +16,9 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
 | `:wasl-android` | Covered WebView engine and sign-in. No sheet, chat, approval or storage yet |
-| Azma, LGTM | Not started |
+| `:lgtm-core` | Challenges, grading, week plan, tools and demo script. Tested on the JVM |
+| LGTM app | Not started |
+| Azma | On hold |
 | 16 checks on a real phone | None run. 6 passed on an emulator, see [SPIKE.md](docs/SPIKE.md) |
 
 Nothing here has run on a real phone yet.
@@ -25,6 +27,7 @@ Nothing here has run on a real phone yet.
 
 - `wasl-core`: the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
 - `wasl-android`: the locked WebView, the bridge, sign-in and the Compose surface.
+- `lgtm-core`: the rules of LGTM, a daily code challenge. Pure Kotlin.
 - `spike`: a debug app for the checks in SPIKE.md.
 - `web/src/engine.ts`: runs the SDK inside the WebView.
 - `web/src/sheet.tsx`, `web/src/home.tsx`: the pages hosted on your domain.
@@ -35,7 +38,7 @@ Nothing here has run on a real phone yet.
 JDK 21 and Node 22.18 or newer.
 
 ```bash
-./gradlew :wasl-core:test
+./gradlew :wasl-core:test :lgtm-core:test
 cd web
 npm ci --ignore-scripts
 npm test
@@ -59,6 +62,10 @@ npm run build:site
 ```
 
 `web/dist/site` then holds the pages, `assetlinks.json` and a `_headers` file in the format Netlify reads. Another host needs the same headers in its own format.
+
+## LGTM and the answer key
+
+The app grades lines without a network. The model does not get the answer key until `reveal_issue` runs, but it does see the code and may find the problem on its own. Its instructions tell it to keep quiet, which is a request and not a guarantee. In a design challenge the model has the rubric from the start, because it has to match it against what the user wrote.
 
 ## Rules for the code
 

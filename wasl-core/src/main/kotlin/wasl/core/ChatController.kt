@@ -28,8 +28,9 @@ public class ChatController(
     private val engine: AiEngine,
     private val scope: CoroutineScope,
     private val desk: CardDesk = CardDesk(),
+    history: List<ChatMessage> = emptyList(),
 ) : Approver by desk {
-    private val state = MutableStateFlow(ChatUi())
+    private val state = MutableStateFlow(ChatUi(items = history.flatMap(::itemsOf), transcript = history))
     private var turn: Job? = null
 
     public val ui: StateFlow<ChatUi> = state.asStateFlow()
@@ -94,4 +95,10 @@ public class ChatController(
     private fun List<ChatItem>.withResult(event: TurnEvent.ToolFinished): List<ChatItem> = map { item ->
         if (item is ChatItem.Tool && item.call == event.call) item.copy(result = event.result) else item
     }
+}
+
+private fun itemsOf(message: ChatMessage): List<ChatItem> = when (message) {
+    is ChatMessage.User -> listOf(ChatItem.User(message.content))
+    is ChatMessage.Assistant -> if (message.content.isEmpty()) emptyList() else listOf(ChatItem.Assistant(message.content))
+    is ChatMessage.Tool -> emptyList()
 }
