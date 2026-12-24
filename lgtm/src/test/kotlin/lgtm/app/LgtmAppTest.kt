@@ -133,7 +133,7 @@ class LgtmAppTest {
     }
 
     private fun write(text: String) {
-        rule.onNode(hasSetTextAction()).performScrollTo().performTextInput(text)
+        rule.onNode(hasSetTextAction()).performTextInput(text)
     }
 
     @Test
@@ -185,7 +185,10 @@ class LgtmAppTest {
         waitFor { model?.tab == Tab.TODAY }
     }
 
-    private fun goBack() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+    private fun goBack() {
+        rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
 
     @Test
     fun `without the wallet the app offers to get it`() {
