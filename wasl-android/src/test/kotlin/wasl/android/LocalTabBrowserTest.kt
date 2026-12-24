@@ -42,7 +42,10 @@ class LocalTabBrowserTest {
         val calls = mutableListOf<String>()
 
         override fun verified(isLinked: Boolean) = Unit
-        override fun navigated(event: SheetEvent) = Unit
+        override fun navigated(event: SheetEvent) {
+            calls += event.name
+        }
+
         override fun channelReady() {
             calls += "ready"
         }
@@ -59,10 +62,10 @@ class LocalTabBrowserTest {
         override fun refused() = Unit
     }
 
-    private class Local(test: TestScope) {
+    private class Local(test: TestScope, var isWallet: Boolean = false) {
         val servers = mutableListOf<FakeServer>()
         val heard = Heard()
-        val browser = LocalTabBrowser(FakeTab(), test.backgroundScope) { events ->
+        val browser = LocalTabBrowser(FakeTab(), test.backgroundScope, hearsPage = { isWallet }) { events ->
             FakeServer(servers.size + 1, events).also { servers += it }
         }
     }
@@ -147,5 +150,61 @@ class LocalTabBrowserTest {
 
         assertEquals(false, local.browser.post("x"))
         assertEquals(null, local.browser.origin)
+    }
+
+    @Test
+    fun the_page_in_the_wallet_says_when_it_is_shown() = runTest {
+        val local = Local(this, isWallet = true)
+        local.browser.open(local.heard)
+        val events = local.servers.single().events
+
+        events.visible(true)
+        events.visible(false)
+        runCurrent()
+
+        assertEquals(listOf("SHOWN", "HIDDEN"), local.heard.calls)
+    }
+
+    @Test
+    fun a_browser_tab_keeps_its_own_word_on_when_it_is_shown() = runTest {
+        val local = Local(this)
+        local.browser.open(local.heard)
+
+        local.servers.single().events.visible(true)
+        runCurrent()
+
+        assertEquals(emptyList(), local.heard.calls)
+    }
+
+    @Test
+    fun a_page_lost_in_the_wallet_is_no_longer_shown() = runTest {
+        val local = Local(this, isWallet = true)
+        local.browser.open(local.heard)
+        val events = local.servers.single().events
+        events.opened()
+        events.visible(true)
+
+        events.closed()
+        advanceTimeBy(5_001)
+
+        assertEquals(listOf("ready", "SHOWN", "HIDDEN", "disconnected"), local.heard.calls)
+    }
+
+    @Test
+    fun a_page_is_there_from_its_proof_until_it_is_lost() = runTest {
+        val local = Local(this, isWallet = true)
+        local.browser.open(local.heard)
+        assertEquals(false, local.browser.isPageThere)
+
+        local.servers.single().events.opened()
+        runCurrent()
+        assertEquals(true, local.browser.isPageThere)
+
+        local.servers.single().events.closed()
+        advanceTimeBy(5_001)
+        assertEquals(false, local.browser.isPageThere)
+
+        local.browser.open(local.heard)
+        assertEquals(false, local.browser.isPageThere)
     }
 }

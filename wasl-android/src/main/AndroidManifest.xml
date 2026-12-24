@@ -8,6 +8,7 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <package android:name="app.tensorpass.aiwallet" />
     </queries>
 
     <application
