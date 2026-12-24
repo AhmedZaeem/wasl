@@ -104,8 +104,11 @@ Where the code differs from the plan, or where the reason is not visible in the 
 ## Pages from the app itself
 
 - **`LoopbackHost` serves the SDK's page from the app on `http://127.0.0.1:<port>`,** so no website is needed. The SDK documents that address for the wallet. The page is `web/src/local.tsx`, built with `npm run build:local`.
-- **The page and the app talk over a WebSocket on the same port.** Another app can reach the port, so the socket needs the page's own origin and a random token. Only the opened tab gets the token, in the address fragment, which the page removes. The files themselves hold no secret.
+- **The page and the app talk over a WebSocket on the same port, and each proves it holds the token.** Any app can reach the port, and any app can listen on it once ours is gone. Only the opened tab gets the token, in the address fragment, which the page removes. The page sends a nonce, the app answers with its own nonce and an HMAC-SHA256 over both and the port, and the page answers with its own. The token itself is never sent.
+- **A page that lost its app ends itself.** A host never comes back on the same port, so after five failed tries the page disconnects the wallet and clears its storage.
+- **A replaced tab stops.** A second tab with the token takes over, and the first gets close code 4001. Without it the two would take the place from each other every second.
+- **Only the wallet is offered.** An OpenRouter key would stay in the storage of a port that another app can take later. Use a hosted page for web accounts.
 - **`127.0.0.1`, not `localhost`.** A browser can also resolve `localhost` to `::1`, where another app could listen.
-- **The port is new each time the host starts.** Web storage and the wallet's approval belong to the address with its port. On a fixed port, another app could listen while ours is closed and use the approval the user gave us. The price is a new approval after each start.
-- **The wallet shows an address and a port, not the app's name.** Your own domain is clearer to the user.
+- **The port is new each time the host starts.** Web storage belongs to the address with its port, and so does the binding the SDK makes with the wallet. On a fixed port, another app could listen while ours is closed and use both. The wallet asked for approval on the first connection from a phone. Whether it asks again for a new port is not known yet.
+- **The wallet shows `127.0.0.1`, not the app's name.** Your own domain is clearer to the user.
 - **No free answers or TensorPass plan without a site key,** the same as on a hosted page.

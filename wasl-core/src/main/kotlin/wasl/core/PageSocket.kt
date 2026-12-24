@@ -13,6 +13,7 @@ import java.util.concurrent.LinkedBlockingQueue
 private const val MAX_HEAD = 16 * 1024
 private const val MAX_MESSAGE = 512 * 1024L
 private const val MAX_CONTROL = 125L
+private const val REPLACED = 4001
 private const val GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 internal class RequestHead(val method: String, val path: String, val headers: Map<String, String>)
@@ -48,35 +49,44 @@ internal class PageSocket(private val socket: Socket, input: InputStream) {
             while (isOpen) {
                 val next = outgoing.take()
                 if (next.isNotEmpty()) socket.getOutputStream().write(next)
+                if (next === GOODBYE) return
             }
         } catch (_: IOException) {
+            return
+        } finally {
             close()
         }
     }
 
     fun read(onText: (String) -> Unit) {
+        while (isOpen) onText(readText(MAX_MESSAGE) ?: return)
+    }
+
+    fun readText(limit: Long): String? {
+        val message = ByteArrayOutputStream()
         try {
-            val message = ByteArrayOutputStream()
             while (isOpen) {
                 val first = source.readUnsignedByte()
                 val opcode = first and OPCODE
-                val body = readBody(if (opcode >= CLOSE) MAX_CONTROL else MAX_MESSAGE - message.size()) ?: return
+                val body = readBody(if (opcode >= CLOSE) MAX_CONTROL else limit - message.size()) ?: return null
                 when (opcode) {
                     TEXT, CONTINUATION -> {
                         message.write(body)
-                        if (first and FINAL != 0) {
-                            onText(message.toByteArray().decodeToString())
-                            message.reset()
-                        }
+                        if (first and FINAL != 0) return message.toByteArray().decodeToString()
                     }
                     PING -> outgoing.offer(frame(PONG, body))
                     PONG -> Unit
-                    else -> return
+                    else -> return null
                 }
             }
         } catch (_: IOException) {
-            return
+            return null
         }
+        return null
+    }
+
+    fun replaced() {
+        outgoing.offer(GOODBYE)
     }
 
     fun close() {
@@ -112,6 +122,8 @@ internal class PageSocket(private val socket: Socket, input: InputStream) {
         const val SIZE = 0x7F
         const val TWO_BYTES = 126
         const val EIGHT_BYTES = 127
+
+        val GOODBYE = frame(CLOSE, ByteBuffer.allocate(2).putShort(REPLACED.toShort()).array())
 
         fun frame(opcode: Int, body: ByteArray): ByteArray {
             val head = ByteBuffer.allocate(10).put((FINAL or opcode).toByte())

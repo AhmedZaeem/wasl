@@ -6,9 +6,11 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.security.MessageDigest
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 
 public class PageFile(public val type: String, public val body: ByteArray)
 
@@ -18,15 +20,23 @@ public interface LoopbackEvents {
     public fun closed()
 }
 
-public class LoopbackHost(
+public class LoopbackHost internal constructor(
     private val files: (String) -> PageFile?,
     private val events: LoopbackEvents,
+    private val deadlineMs: Long,
 ) : AutoCloseable {
+    public constructor(files: (String) -> PageFile?, events: LoopbackEvents) : this(files, events, DEADLINE_MS)
+
     public val token: String = randomEpoch()
     public val origin: String get() = "http://$address"
 
     private val server = ServerSocket()
-    private val threads = Executors.newCachedThreadPool { task -> Thread(task, "wasl-loopback").apply { isDaemon = true } }
+    private val threads = Executors.newCachedThreadPool(::thread)
+    private val timer = ScheduledThreadPoolExecutor(1, ::thread).apply {
+        setKeepAliveTime(1, TimeUnit.SECONDS)
+        allowCoreThreadTimeOut(true)
+        removeOnCancelPolicy = true
+    }
     private val places = Semaphore(MAX_CONNECTIONS)
     private val lock = Any()
     private var page: PageSocket? = null
@@ -72,14 +82,22 @@ public class LoopbackHost(
     }
 
     private fun serve(socket: Socket) {
-        socket.soTimeout = HEAD_TIMEOUT_MS
+        val deadline = timer.schedule(socket::close, deadlineMs, TimeUnit.MILLISECONDS)
+        try {
+            serve(socket, deadline)
+        } finally {
+            deadline.cancel(false)
+        }
+    }
+
+    private fun serve(socket: Socket, deadline: ScheduledFuture<*>) {
         socket.tcpNoDelay = true
         val input = BufferedInputStream(socket.getInputStream())
         val head = readHead(input) ?: return answer(socket, "400 Bad Request")
         when {
             head.headers["host"] != address -> answer(socket, "403 Forbidden")
             head.method != "GET" -> answer(socket, "405 Method Not Allowed")
-            head.path == SOCKET_PATH -> if (isPage(head)) talk(socket, input, head) else answer(socket, "403 Forbidden")
+            head.path == SOCKET_PATH -> if (isPage(head)) talk(socket, input, head, deadline) else answer(socket, "403 Forbidden")
             else -> give(socket, head.path)
         }
     }
@@ -93,26 +111,40 @@ public class LoopbackHost(
         val offered = head.headers["sec-websocket-protocol"].orEmpty().split(',').map(String::trim)
         return head.headers["origin"] == origin &&
             head.headers["upgrade"].equals("websocket", ignoreCase = true) &&
-            offered.size == 2 && offered[0] == SUBPROTOCOL &&
-            MessageDigest.isEqual(offered[1].encodeToByteArray(), token.encodeToByteArray())
+            SUBPROTOCOL in offered
     }
 
-    private fun talk(socket: Socket, input: BufferedInputStream, head: RequestHead) {
+    private fun talk(socket: Socket, input: BufferedInputStream, head: RequestHead, deadline: ScheduledFuture<*>) {
         val key = head.headers["sec-websocket-key"] ?: return answer(socket, "400 Bad Request")
-        socket.soTimeout = 0
         write(socket, "101 Switching Protocols", socketHeaders(key), ByteArray(0))
         val opened = PageSocket(socket, input)
+        threads.execute(opened::write)
+        if (isProven(opened) && deadline.cancel(false) && replacePage(opened)) {
+            events.opened()
+            opened.read { text -> if (isCurrent(opened)) events.message(text) }
+            val wasCurrent = synchronized(lock) { (page === opened).also { if (it) page = null } }
+            if (wasCurrent) events.closed()
+        }
+        opened.close()
+    }
+
+    private fun isProven(opened: PageSocket): Boolean {
+        val proof = PageProof(token, address, randomEpoch())
+        val answer = opened.readText(MAX_PROOF)?.let(proof::answer) ?: return false
+        opened.send(answer)
+        return opened.readText(MAX_PROOF)?.let(proof::accepts) ?: false
+    }
+
+    private fun replacePage(opened: PageSocket): Boolean {
         val old = synchronized(lock) {
-            if (isClosed) return
+            if (isClosed) return false
             page.also { page = opened }
         }
-        old?.close()
-        threads.execute(opened::write)
-        events.opened()
-        opened.read { text -> if (isCurrent(opened)) events.message(text) }
-        val wasCurrent = synchronized(lock) { (page === opened).also { if (it) page = null } }
-        opened.close()
-        if (wasCurrent) events.closed()
+        old?.let {
+            it.replaced()
+            timer.schedule(it::close, deadlineMs, TimeUnit.MILLISECONDS)
+        }
+        return true
     }
 
     private fun isCurrent(opened: PageSocket) = synchronized(lock) { page === opened }
@@ -141,7 +173,10 @@ public class LoopbackHost(
         const val SOCKET_PATH = "/wasl"
         const val SUBPROTOCOL = "wasl"
         const val MAX_CONNECTIONS = 32
-        const val HEAD_TIMEOUT_MS = 5_000
+        const val MAX_PROOF = 125L
+        const val DEADLINE_MS = 10_000L
+
+        fun thread(task: Runnable) = Thread(task, "wasl-loopback").apply { isDaemon = true }
 
         fun socketHeaders(key: String) = listOf(
             "Upgrade: websocket",
