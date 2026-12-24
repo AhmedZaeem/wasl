@@ -18,14 +18,18 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,8 +72,12 @@ class ApprovalSheetTest {
     private var isShown by mutableStateOf(true)
     private var covered = 0.dp
 
-    private fun ask(irreversible: Boolean = false, title: String = "Change the note"): Deferred<Boolean> {
-        val card = ApprovalCard(title, listOf(CardRow("Text", "old text", "new text")), irreversible)
+    private fun ask(
+        irreversible: Boolean = false,
+        title: String = "Change the note",
+        rows: List<CardRow> = listOf(CardRow("Text", "old text", "new text")),
+    ): Deferred<Boolean> {
+        val card = ApprovalCard(title, rows, irreversible)
         return scope.async { desk.ask(ToolCall(TurnId("t"), title, "note", JsonObject(emptyMap())), card) }
     }
 
@@ -134,6 +142,70 @@ class ApprovalSheetTest {
         val bottom = rule.onNodeWithText("Decline").assertIsDisplayed().getUnclippedBoundsInRoot().bottom
         val screen = rule.onAllNodes(isRoot()).onLast().getUnclippedBoundsInRoot().bottom
         assertTrue(bottom <= screen - 200.dp, "$bottom of $screen")
+    }
+
+    private fun longChange() = List(20) { CardRow("Row $it", "old $it", "new $it") }
+
+    private fun readToTheEnd() {
+        repeat(40) {
+            if (rule.onAllNodesWithText("Show the rest").fetchSemanticsNodes().isEmpty()) return
+            rule.onNodeWithText("Show the rest").performClick()
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun `a change that does not fit cannot be approved before its end was shown`() {
+        val answer = ask(rows = longChange())
+        show()
+        rule.onNodeWithTag(APPROVE_TAG).assertDoesNotExist()
+        rule.onNodeWithText("Decline").assertIsDisplayed()
+
+        readToTheEnd()
+
+        rule.onNodeWithText("new 19").assertIsDisplayed()
+        assertFalse(answer.isCompleted)
+        rule.onNodeWithTag(APPROVE_TAG).performClick()
+        rule.waitForIdle()
+        assertTrue(answer.getCompleted())
+    }
+
+    @Test
+    fun `scrolling by hand to the end also offers approval`() {
+        ask(rows = longChange())
+        show()
+        rule.onNodeWithText("new 19").performScrollTo()
+        rule.mainClock.advanceTimeBy(1_000)
+
+        rule.onNodeWithTag(APPROVE_TAG).assertIsEnabled()
+    }
+
+    @Test
+    fun `a tap for the rest does not approve when the approve button takes its place`() {
+        val answer = ask(rows = longChange())
+        show()
+        rule.onNodeWithText("new 18").performScrollTo()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Show the rest").performClick()
+        repeat(60) {
+            if (rule.onAllNodesWithTag(APPROVE_TAG).fetchSemanticsNodes().isEmpty()) rule.mainClock.advanceTimeByFrame()
+        }
+        rule.onNodeWithTag(APPROVE_TAG).performTouchInput { click() }
+        rule.mainClock.advanceTimeBy(100)
+
+        assertFalse(answer.isCompleted)
+    }
+
+    @Test
+    fun `an irreversible change that does not fit has no hold button before its end was shown`() {
+        ask(irreversible = true, rows = longChange())
+        show()
+        rule.onNodeWithTag(APPROVE_TAG).assertDoesNotExist()
+
+        readToTheEnd()
+
+        rule.onNodeWithTag(APPROVE_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -203,6 +275,7 @@ class ApprovalSheetTest {
     fun `an irreversible card ignores a tap and a short hold`() {
         val answer = ask(irreversible = true)
         show()
+        readToTheEnd()
         rule.onNodeWithText("This can't be undone.").assertIsDisplayed()
         rule.onNodeWithTag(APPROVE_TAG).performTouchInput { click() }
         hold(HOLD_MS / 2L)
@@ -216,6 +289,7 @@ class ApprovalSheetTest {
     fun `holding an irreversible card shows progress and then approves`() {
         val answer = ask(irreversible = true)
         show()
+        readToTheEnd()
         hold(HOLD_MS / 2L)
         val progress = rule.onNodeWithTag(APPROVE_TAG).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
@@ -233,6 +307,7 @@ class ApprovalSheetTest {
     fun `sliding off the button stops the hold`() {
         val answer = ask(irreversible = true)
         show()
+        readToTheEnd()
         hold(HOLD_MS / 2L)
         rule.onNodeWithTag(APPROVE_TAG).performTouchInput { moveTo(topLeft.copy(y = -400f)) }
         rule.mainClock.advanceTimeBy(HOLD_MS * 2L)
@@ -244,6 +319,7 @@ class ApprovalSheetTest {
     fun `an accessibility action approves an irreversible card and a plain click does not exist`() {
         val answer = ask(irreversible = true)
         show()
+        readToTheEnd()
         val node = rule.onNodeWithTag(APPROVE_TAG)
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
             .fetchSemanticsNode()

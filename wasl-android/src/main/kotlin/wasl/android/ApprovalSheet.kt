@@ -3,6 +3,7 @@ package wasl.android
 import android.view.View
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import wasl.core.CardRow
 import wasl.core.OpenCard
@@ -70,6 +74,7 @@ internal const val APPROVE_TAG = "wasl_approve"
 internal const val HOLD_MS = 1_500
 internal const val HOLD_FILL_ALPHA = 0.25f
 private const val ARM_MS = 500L
+private const val PAGE = 0.8f
 
 @Composable
 public fun ApprovalSheet(card: OpenCard?, onAnswer: (OpenCard, Boolean) -> Unit, bottomCover: Dp = 0.dp) {
@@ -88,7 +93,13 @@ private fun Sheet(card: OpenCard, bottomCover: Dp, onAnswer: (OpenCard, Boolean)
             latest(card, approved)
         }
     }
-    LaunchedEffect(Unit) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var isAllShown by remember { mutableStateOf(false) }
+    val isMeasured by remember { derivedStateOf { scroll.maxValue != Int.MAX_VALUE } }
+    LaunchedEffect(scroll) {
+        snapshotFlow { isMeasured && scroll.viewportSize > 0 && !scroll.canScrollForward }.first { it }
+        isAllShown = true
         delay(ARM_MS)
         isArmed = true
     }
@@ -107,7 +118,7 @@ private fun Sheet(card: OpenCard, bottomCover: Dp, onAnswer: (OpenCard, Boolean)
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
@@ -119,6 +130,14 @@ private fun Sheet(card: OpenCard, bottomCover: Dp, onAnswer: (OpenCard, Boolean)
             }
             if (card.card.irreversible) {
                 Text(stringResource(R.string.wasl_irreversible), color = MaterialTheme.colorScheme.error)
+            }
+            if (isMeasured && !isAllShown) {
+                Button(
+                    onClick = { scope.launch { scroll.animateScrollBy(scroll.viewportSize * PAGE) } },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    enabled = !isAnswered,
+                ) { Text(stringResource(R.string.wasl_show_rest)) }
+            } else if (card.card.irreversible) {
                 HoldButton(isArmed && !isAnswered) { answer(true) }
             } else {
                 Button(

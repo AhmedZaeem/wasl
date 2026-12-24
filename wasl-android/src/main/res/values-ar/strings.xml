@@ -32,6 +32,7 @@
 
     <string name="wasl_before">قبل</string>
     <string name="wasl_after">بعد</string>
+    <string name="wasl_show_rest">عرض الباقي</string>
     <string name="wasl_approve">موافقة</string>
     <string name="wasl_hold_to_approve">اضغط مطولًا للموافقة</string>
     <string name="wasl_decline">رفض</string>
