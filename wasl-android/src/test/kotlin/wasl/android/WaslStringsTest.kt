@@ -18,7 +18,7 @@ class WaslStringsTest {
         "model_unavailable", "answer_interrupted", "guard_stopped", "site_not_connected", "conversation_too_long",
         "stream_gap", "engine_timeout", "renderer_gone", "webview_outdated", "sign_in_cancelled", "sign_in_lost",
         "sign_in_failed", "browser_missing", "sheet_not_partial", "site_not_linked", "channel_lost", "page_failed",
-        "tab_closed",
+        "tab_closed", "page_silent",
     )
 
     private fun textOf(code: String, language: String): String {

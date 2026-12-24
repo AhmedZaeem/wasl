@@ -92,8 +92,12 @@ Where the code differs from the plan, or where the reason is not visible in the 
 ## Tab engine
 
 - **`BrowserTabEngine` runs the WebView protocol in a full browser tab,** so the wallet sees a real browser page on your domain. The chat, tools and approval cards stay in Kotlin.
-- **It never opens the tab on its own.** Opening a tab takes the screen, so a lost page ends in `Broken` until the user taps.
-- **Hiding the tab keeps the channel.** Chrome stops a hidden page between 60 and 90 seconds on the emulator, and a question sent after that gets no answer. The engine does not detect this yet.
+- **It opens the tab on its own only to deliver a question.** Opening a tab takes the screen, so a lost page ends in `Broken` until the user taps.
+- **Hiding the tab keeps the channel, but the browser stops the page after 60 to 90 seconds,** also with an open WebSocket.
+- **A question after 50 seconds hidden, or to a page that misses a ping, shows the tab first.** It is sent once, when the page answers. Then the app comes back to the front.
+- **The tab comes back with a new `#wasl-<number>`,** because opening the same address again reloads the page.
+- **During an answer the app pings the hidden page every 10 seconds.** With no reply in 10 more, the answer ends with `page_silent`. It does this only while the app is in front, so time spent in the wallet does not count.
+- **Brave gives the page's origin with a closing slash.** Both forms are accepted, nothing longer.
 - **Chrome checks the site again on each channel request.** Only the first good result asks for a channel, or the requests never end.
 - **After a reload Chrome says the channel is ready twice,** the first time before it takes messages. The sheet waits for one that works.
 
