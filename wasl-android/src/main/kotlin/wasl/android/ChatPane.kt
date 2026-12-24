@@ -83,7 +83,6 @@ public fun ChatPane(
 @Composable
 private fun FollowEnd(list: LazyListState, content: Any) {
     var isFollowing by remember { mutableStateOf(true) }
-    val viewport = list.layoutInfo.viewportSize
     LaunchedEffect(list) {
         var last = 0 to 0
         snapshotFlow {
@@ -94,8 +93,10 @@ private fun FollowEnd(list: LazyListState, content: Any) {
             last = index to offset
         }
     }
-    LaunchedEffect(content, viewport) {
-        if (isFollowing) list.scrollToItem(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+    LaunchedEffect(content) {
+        snapshotFlow { list.layoutInfo.viewportSize }.collect {
+            if (isFollowing) list.scrollToItem(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+        }
     }
 }
 
