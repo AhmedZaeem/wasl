@@ -66,15 +66,22 @@ Where the code differs from the plan, or where the reason is not visible in the 
 
 ## LGTM
 
-- **The rules are in `:lgtm-core`**, so grading, plans, tools and the demo are tested without Android.
-- **LGTM is a demo for now.** It has 5 challenges of the planned 12, and progress is one JSON file, not Room. The file holds the tool receipts too, so a write and its receipt are saved together.
+- **The rules are in `:lgtm-core`**, so grading, plans, tools and the instructions for the model are tested without Android.
+- **Progress is one JSON file, not Room.** The file holds the tool receipts too, so a write and its receipt are saved together.
 - **A broken progress file is renamed to `.broken`** and the app starts empty.
 - **A score is recorded once per challenge and day.** Solving after the answer opened does not change the 0.
 - **`mark_point` needs a quote of 8 letters or more.** Shorter ones match by accident.
 - **`change_plan` takes only a skill and level that exist in the pack.**
 - **A finished challenge starts over when it is opened on another day.** Its results stay.
-- **Wasl changed once for LGTM:** `ChatController` takes the messages of an earlier chat, so a talk can go on after a restart.
-- **The demo app has no internet permission.** Its manifest removes the one the library adds.
+- **Wasl changed for LGTM:** `ChatController` takes the messages of an earlier chat and can ask a broken question again. `ToolHost` reads its tools for each call, because the challenge, the coach and the review share one engine and need different tools.
+- **One engine for the whole app.** Each new one would need another approval in the wallet. Only the open screen has a talk, and leaving it stops the answer.
+- **The app does not fall back to a browser tab.** Without the wallet it offers the Play Store page. The local page offers only the wallet, so a tab would have nothing to connect to.
+- **Connecting is always the user's tap.** The app starts without a connection, because opening the page covers it with the wallet.
+- **`write_challenge` shows a card without the answer.** The model quotes the wrong lines and the app finds them, so a quote that is missing or there twice is refused. The app cannot check that the problem is real, so these challenges say an AI wrote them.
+- **`submit_review` needs no approval.** It only replaces the notes on the open code. An LGTM with a note that must change is refused.
+- **The model sees the last 6 questions of a talk.** 20 are kept on the phone.
+- **Pasted code is limited to 300 lines and 12,000 letters.**
+- **A design answer can be saved without the wallet.** The model reads it once connected. The points are the model's choice, so the app calls that score an estimate.
 - **Rubric points you have not covered stay hidden until you finish.** The app shows only how many there are, because the titles give the answer away.
 - **The code is always left to right**, in Arabic too. The line numbers stay in place when the code scrolls sideways.
 - **From 840 dp the code and the talk are side by side.** Below that they are two tabs.
@@ -117,7 +124,7 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`BrowserTabEngine.local` opens this page in the TensorPass app's own browser.** The link is `https://tensorpass.app/open?url=<address>`, sent to the package `app.tensorpass.aiwallet` only. There the page finds the wallet as `window.aiwallet` and needs none of the local ports. On 24 December 2026, TensorPass 0.2.5 on Android crashed each time it approved a page of Brave ([issue 1245](https://github.com/tensorpass/aiconnect/issues/1245)), and the same version linked the page in its own browser.
 - **The address goes only to an app with TensorPass's certificate.** Another app can hold the package name on a phone without the wallet. The SHA-256 in `WalletBrowser.kt` is the one Google Play's copy has on the phone, and `https://tensorpass.app/.well-known/assetlinks.json` lists it.
 - **In the wallet, the page itself says when it is shown or hidden,** because there are no Custom Tabs callbacks. A question goes to the hidden page first. If it does not answer within 2 s, the wallet is shown for a moment to wake it, and the question is sent then. On 24 December 2026 this was needed after 4 minutes hidden. The page then answered while hidden again.
-- **The linked page has a button back to the app.** On a realme 12 Pro 5G with Android 16, the phone froze our app about 10 s after the wallet covered it and blocked its network, so a slow approval was not heard and the app did not come forward by itself. The button opens `wasl-return://<application id>/back`. `ReturnActivity` answers it, brings the app's running task forward and finishes, and starting it also ends the freeze. The page learns the application id from its address, `#wasl=<token>&app=<application id>`. An app that does not use the tab can remove the activity from its manifest, as LGTM does.
+- **The linked page has a button back to the app.** On a realme 12 Pro 5G with Android 16, the phone froze our app about 10 s after the wallet covered it and blocked its network, so a slow approval was not heard and the app did not come forward by itself. The button opens `wasl-return://<application id>/back`. `ReturnActivity` answers it, brings the app's running task forward and finishes, and starting it also ends the freeze. The page learns the application id from its address, `#wasl=<token>&app=<application id>`. An app that does not use the tab can remove the activity from its manifest.
 - **Coming back to the app sends the page one ping.** What the page said during the freeze waits in its socket, and after a long freeze it can take many seconds before it is sent again. Any packet from us is meant to shorten that wait. Nothing happens if the page does not answer.
 - **Each new start of the app asked for approval again.** Seen on 24 December 2026 with TensorPass 0.2.5. Every start had a new process, port and token, so the reason is not known.
 - **Without the wallet, or with a `browser` argument, the page runs in a browser tab.** The address with the token goes to one named browser: the one you choose, or the user's default. If the default browser has no Custom Tabs, the engine reports `browser_missing`. It never picks another app, because any app can claim to offer tabs.

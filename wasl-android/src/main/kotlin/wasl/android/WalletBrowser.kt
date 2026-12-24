@@ -10,6 +10,13 @@ import java.security.MessageDigest
 internal const val WALLET_PACKAGE = "app.tensorpass.aiwallet"
 private const val WALLET_CERTIFICATE = "3441bbcf11efe63c7392e68782cd64ec3928e2364461f8a6cf65ba1616d7c8f1"
 
+public object WalletApp {
+    public const val STORE_PAGE: String = "https://play.google.com/store/apps/details?id=$WALLET_PACKAGE"
+
+    public fun isInstalled(context: Context): Boolean =
+        isSignedWith(WALLET_CERTIFICATE.hexToByteArray(), context.packageManager)
+}
+
 internal fun walletAddress(address: String, app: String): String = "$address&app=$app"
 
 internal fun walletIntent(address: String): Intent {

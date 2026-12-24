@@ -25,6 +25,8 @@ public fun reviewTools(challenge: Challenge, desk: ReviewDesk, language: Languag
         listOf(GetHint(challenge, desk, language), RevealIssue(challenge, desk, language), ChangePlan(desk, language))
     }
 
+internal fun planTool(desk: ReviewDesk, language: Language): NativeTool = ChangePlan(desk, language)
+
 private class GetHint(
     private val challenge: Challenge,
     private val desk: ReviewDesk,
@@ -165,7 +167,7 @@ private class ChangePlan(private val desk: ReviewDesk, private val language: Lan
         }
     }
 
-    private fun name(skill: String, level: Int) = language.pick("$skill, level $level", "مستوى $level، $skill")
+    private fun name(skill: String, level: Int) = levelName(language, skill, level)
 
     private fun JsonObject.changes(): List<PlanChange> {
         val changes = items("changes", 1..7).map { item ->
@@ -188,4 +190,7 @@ internal fun Language.pick(english: String, arabic: String): String = when (this
     Language.AR -> arabic
 }
 
-private fun schema(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+internal fun schema(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+internal fun levelName(language: Language, skill: String, level: Int): String =
+    language.pick("$skill, level $level", "مستوى $level، $skill")

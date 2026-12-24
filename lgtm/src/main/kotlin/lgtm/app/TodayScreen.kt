@@ -1,20 +1,13 @@
 package lgtm.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,55 +18,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import lgtm.core.Challenge
-import lgtm.core.ChallengePack
 import lgtm.core.PlanDay
 import lgtm.core.Progress
 import lgtm.core.ReviewState
 import lgtm.core.WeekPlan
 import lgtm.core.skillLevels
+import lgtm.core.streak
 
 internal const val TODAY_TAG = "today"
 
-internal fun challengeTag(id: String): String = "challenge_$id"
-
 @Composable
-internal fun TodayScreen(
-    pack: ChallengePack,
-    progress: Progress,
-    week: WeekPlan,
-    today: LocalDate,
-    onOpen: (String) -> Unit,
-) {
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = 640.dp).padding(16.dp).testTag(TODAY_TAG),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
-        ) {
-            Text(
-                stringResource(R.string.app_name),
-                Modifier.semantics { heading() },
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            week.days.find { it.date == today }?.let { day ->
-                val challenge = pack.find(day.challengeId)
-                TodayChallenge(challenge, progress.stateOf(challenge.id), today) { onOpen(challenge.id) }
-            }
-            Week(week, progress, today)
-            Levels(pack.skills, skillLevels(progress.results))
-            AllChallenges(pack.challenges, progress, onOpen)
+internal fun TodayScreen(model: LgtmViewModel, progress: Progress, connection: Connection) {
+    val week = progress.plan ?: return
+    val pack = model.packOf(progress)
+    val today = model.day
+    Page(TODAY_TAG) {
+        week.days.find { it.date == today }?.let { day ->
+            val challenge = pack.find(day.challengeId)
+            TodayChallenge(challenge, progress.stateOf(challenge.id), today) { model.openChallenge(challenge.id) }
         }
+        streak(progress.results, today).takeIf { it > 0 }?.let {
+            Text(stringResource(R.string.streak, "$it"), style = MaterialTheme.typography.titleMedium)
+        }
+        ConnectCard(connection, model.hasWallet, model::connect)
+        Week(week, progress, today)
+        Levels(pack.skills, skillLevels(progress.results))
     }
 }
 
@@ -164,35 +141,6 @@ private fun Levels(skills: List<String>, levels: Map<String, Int>) {
                     modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
                     drawStopIndicator = {},
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AllChallenges(challenges: List<Challenge>, progress: Progress, onOpen: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading(stringResource(R.string.all_challenges))
-        Column {
-            challenges.forEachIndexed { index, challenge ->
-                if (index > 0) HorizontalDivider()
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag(challengeTag(challenge.id))
-                        .clickable(role = Role.Button) { onOpen(challenge.id) }
-                        .padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(challenge.title, style = MaterialTheme.typography.bodyLarge)
-                        Quiet(aboutText(challenge))
-                    }
-                    progress.results.lastOrNull { it.challengeId == challenge.id }?.let {
-                        Text(stringResource(R.string.score, "${it.score}"), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
             }
         }
     }

@@ -41,11 +41,15 @@ public class ChatController(
         }
     }
 
-    public fun send(request: TurnRequest) {
+    public fun send(request: TurnRequest): Unit = start(request) { it + ChatItem.User(request.userText) }
+
+    public fun retry(request: TurnRequest): Unit = start(request) { items ->
+        items.take(items.indexOfLast { it is ChatItem.User }.coerceAtLeast(0)) + ChatItem.User(request.userText)
+    }
+
+    private fun start(request: TurnRequest, shown: (List<ChatItem>) -> List<ChatItem>) {
         if (state.value.isAnswering) return
-        state.update {
-            it.copy(items = it.items + ChatItem.User(request.userText), isAnswering = true, failure = null)
-        }
+        state.update { it.copy(items = shown(it.items), isAnswering = true, failure = null) }
         turn = scope.launch {
             var ended = false
             engine.ask(request).collect { event ->

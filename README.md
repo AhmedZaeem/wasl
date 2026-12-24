@@ -17,19 +17,19 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
 | `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The wallet page answered with a real account on a phone. The sheet and the hosted page exchanged messages there without one |
-| `:lgtm-core` | Challenges, grading, week plan, tools and demo script. Tested on the JVM |
-| `:lgtm` | Demo app: 5 challenges, week plan and a scripted talk. No account and no network. The real mode is not started |
+| `:lgtm-core` | Challenges, grading, week plan, code review and the tools the model can call. Tested on the JVM |
+| `:lgtm` | App with 12 challenges, a coach and code review, on the TensorPass wallet. Not tried with the real wallet yet |
 | Azma | On hold |
 | 16 checks on a real phone | 6 passed on one phone and on an emulator. 10 not run, see [SPIKE.md](docs/SPIKE.md) |
 
-The demo app, the storage, the locked WebView and the browser sheet ran on one phone, a realme 12 Pro 5G. The wallet page also ran there with TensorPass 0.2.5 and an OpenRouter account: approval, question, tool and answer. [TESTED.md](docs/TESTED.md) lists what was tried.
+An earlier demo of LGTM, the storage, the locked WebView and the browser sheet ran on one phone, a realme 12 Pro 5G. The wallet page also ran there with TensorPass 0.2.5 and an OpenRouter account: approval, question, tool and answer. [TESTED.md](docs/TESTED.md) lists what was tried.
 
 ## Layout
 
 - `wasl-core`: the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
 - `wasl-android`: the locked WebView, the bridge, sign-in, the Compose chat, approval card and account screen, the browser sheet, their Arabic and English text, and the Keystore storage.
 - `lgtm-core`: the rules of LGTM, a daily code challenge. Pure Kotlin.
-- `lgtm`: the LGTM demo app, in English and Arabic.
+- `lgtm`: the LGTM app, in English and Arabic.
 - `spike`: a debug app for the checks in SPIKE.md, and a demo of the screens that needs no account.
 - `web/src/engine.ts`: runs the SDK inside the WebView.
 - `web/src/bridge.tsx`: runs the same engine in a browser tab, so the answers can come from the wallet.
@@ -75,11 +75,17 @@ npm run build:site
 
 ## LGTM
 
-A daily code challenge. The app shows a short piece of code, you tap the lines with the problem, and the score comes at once. One challenge is a design question that you answer in the talk.
+A daily code challenge. The app shows a short piece of code, you tap the lines with the problem, and the score comes at once. Two challenges are design questions that you answer in the talk.
 
-<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with lines 7 and 8 picked and the Check button ready"> <img src="docs/images/lgtm-approval-ar-dark.png" width="270" alt="An Arabic card asking to approve a change to the week plan, in the dark theme">
+- **Challenges:** 12 are built in. The coach can write more, and each one is added only after you approve it.
+- **Coach:** a chat that knows your results. It can change your week, also with your approval.
+- **My code:** paste your own code. The review puts its notes on the lines.
 
-This is a demo. The answers in the talk are scripted and no AI is connected. The app has no internet permission.
+<img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with two lines picked"> <img src="docs/images/lgtm-coach-ar-dark.png" width="270" alt="The coach in Arabic, in the dark theme"> <img src="docs/images/lgtm-today-en.png" width="270" alt="Today's challenge and the week plan">
+
+The challenges, hints and scores work offline. The talk, the coach and the review need the TensorPass app. LGTM opens its page there and you approve it once for each start of the app. It asks for the model `openrouter/free`.
+
+What you write, your results and the open code then go to the AI provider you chose in the wallet. Everything else stays in one file on the phone, and Settings can delete it.
 
 To run it, connect a phone or an emulator with Android 10 or newer:
 

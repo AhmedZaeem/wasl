@@ -52,6 +52,8 @@ public fun ChatPane(
     composer: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
+    assistantContent: @Composable (String) -> Unit = { AssistantText(it) },
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val ui by controller.ui.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
@@ -66,13 +68,14 @@ public fun ChatPane(
             itemsIndexed(ui.items, key = { index, _ -> index }) { _, item ->
                 when (item) {
                     is ChatItem.User -> UserText(item.text)
-                    is ChatItem.Assistant -> AssistantText(item.text)
+                    is ChatItem.Assistant -> assistantContent(item.text)
                     is ChatItem.Tool -> toolContent(item.call, item.result)
                 }
             }
             ui.failure?.let { failure ->
                 item(key = "failure") { Failure(failure.code, onRetry) }
             }
+            footer?.let { item(key = "footer") { it() } }
             item(key = "end") { Spacer(Modifier.height(1.dp)) }
         }
         if (ui.isAnswering) Answering(controller::stop)

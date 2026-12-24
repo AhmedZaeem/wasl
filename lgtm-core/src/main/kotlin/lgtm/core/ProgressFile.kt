@@ -27,6 +27,7 @@ import wasl.core.ToolResult
 
 public class ProgressFile(private val file: File) : ProgressStore, ReceiptStore {
     private val mutex = Mutex()
+    private val broken = File(file.path + ".broken").toPath()
     private var saved: Saved? = null
     private val shown = MutableStateFlow(Progress())
 
@@ -46,6 +47,11 @@ public class ProgressFile(private val file: File) : ProgressStore, ReceiptStore 
             if (after != before) save(after)
             after.progress
         }
+    }
+
+    override suspend fun clear(): Unit = mutex.withLock {
+        save(Saved())
+        withContext(Dispatchers.IO) { Files.deleteIfExists(broken) }
     }
 
     override suspend fun find(call: ToolCall): ToolResult? = mutex.withLock { load().resultOf(call) }
@@ -82,7 +88,7 @@ public class ProgressFile(private val file: File) : ProgressStore, ReceiptStore 
     }
 
     private fun setAside(): Saved {
-        Files.move(file.toPath(), File(file.path + ".broken").toPath(), REPLACE_EXISTING)
+        Files.move(file.toPath(), broken, REPLACE_EXISTING)
         return Saved()
     }
 

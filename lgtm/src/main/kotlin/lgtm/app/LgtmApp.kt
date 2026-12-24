@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -19,27 +20,38 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import lgtm.core.Progress
 import wasl.android.ApprovalSheet
 
 @Composable
 internal fun LgtmApp(model: LgtmViewModel) {
     val progress by model.progress.collectAsStateWithLifecycle()
-    val review = model.review
-    val week = model.week
     LgtmTheme {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 if (model.cannotSave) CannotSave()
-                if (review != null) {
-                    key(review.challenge.id) { ChallengeScreen(model, review, progress.stateOf(review.challenge.id)) }
-                } else if (week != null) {
-                    TodayScreen(model.pack, progress, week, model.day, model::open)
+                if (model.isReady) {
+                    if (progress.isWelcomed) Screens(model, progress) else WelcomeScreen(model::welcome)
                 }
             }
-            if (review != null) {
-                val chat by review.session.chat.ui.collectAsStateWithLifecycle()
-                ApprovalSheet(chat.card, review.session.chat::answerCard)
+            model.talk?.let { talk ->
+                val chat by talk.session.chat.ui.collectAsStateWithLifecycle()
+                ApprovalSheet(chat.card, talk.session.chat::answerCard)
             }
+        }
+    }
+}
+
+@Composable
+private fun Screens(model: LgtmViewModel, progress: Progress) {
+    val home = rememberSaveableStateHolder()
+    when (val place = model.place) {
+        is Place.Task -> key(place.challenge.id) { ChallengeScreen(model, place, progress) }
+        is Place.Code -> key(place.id) { SnippetScreen(model, place, progress) }
+        null -> if (model.isAccountOpen) {
+            SettingsScreen(model)
+        } else {
+            home.SaveableStateProvider("home") { HomeScreen(model, progress) }
         }
     }
 }
