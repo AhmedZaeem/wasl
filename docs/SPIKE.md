@@ -40,7 +40,25 @@ In B7 and B9 the script forges the connected state, since no account was signed 
 
 WebView settings read on the emulator: Safe Browsing on, file and content access off, no multiple windows, mixed content never allowed. Robolectric always reports Safe Browsing as off, so no unit test covers it.
 
-To run them again, with `:spike` installed on a device:
+### Browser sheet
+
+`SheetActivity` in `:spike` opens `https://example.com/index.html` in a partial tab. Same emulator, Chrome 158.0.8127.107. This does not replace B11 to B16, which need the hosted page.
+
+| Tried | Result |
+| --- | --- |
+| Height | 1645 of 2992 px, 55% |
+| Compose above the tab | Takes taps. Android 16 and newer need the launch options androidx builds, not only its intent |
+| Approval card | Shows above the tab, and Approve works |
+| Relationship check | The browser refuses the unlinked site. The state is `site_not_linked` and no channel is asked for |
+| Home and back | The card is declined and the sheet is `Closed`, then the last state returns |
+| Landscape | Chrome leaves 52 dp above the tab. The state is `sheet_not_partial` until the phone is upright |
+| Closing with X or Back | The sheet is `Closed` |
+
+To open it, run `adb shell am start -n wasl.spike/.SheetActivity`.
+
+### Run the WebView checks again
+
+With `:spike` installed on a device:
 
 ```bash
 node spike/checks/run.ts "$ANDROID_HOME/platform-tools/adb" <serial> [check]
