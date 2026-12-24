@@ -94,9 +94,9 @@ internal class LocalTabBrowser(
     val address: String get() = checkNotNull(server).pages.let { "${it.origin}/#wasl=${it.token}" }
 
     override fun open(events: SheetEvents): Boolean {
-        if (listener != null) stopServer()
+        stopServer()
         listener = events
-        if (server == null) server = Server()
+        server = Server()
         return tab.open(events)
     }
 
@@ -106,12 +106,8 @@ internal class LocalTabBrowser(
 
     override fun close() {
         listener = null
-        tab.close()
-    }
-
-    fun shutDown() {
-        close()
         stopServer()
+        tab.close()
     }
 
     private fun stopServer() {

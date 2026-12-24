@@ -111,18 +111,18 @@ class LocalTabBrowserTest {
     }
 
     @Test
-    fun the_port_stays_after_a_closed_tab_and_changes_for_a_second_open_tab() = runTest {
+    fun each_tab_gets_a_new_server_and_a_closed_one_keeps_none() = runTest {
         val local = Local(this)
         local.browser.open(local.heard)
         local.browser.close()
-        local.browser.open(local.heard)
-        assertEquals(1, local.servers.size)
+        assertEquals(true, local.servers.single().isClosed)
 
         local.browser.open(local.heard)
-
-        assertEquals(2, local.servers.size)
-        assertEquals(true, local.servers.first().isClosed)
         assertEquals("http://127.0.0.1:50002/#wasl=token2", local.browser.address)
+
+        local.browser.open(local.heard)
+        assertEquals(true, local.servers[1].isClosed)
+        assertEquals("http://127.0.0.1:50003/#wasl=token3", local.browser.address)
     }
 
     @Test
@@ -139,13 +139,13 @@ class LocalTabBrowserTest {
     }
 
     @Test
-    fun shutting_down_closes_the_server() = runTest {
+    fun a_closed_tab_takes_no_messages() = runTest {
         val local = Local(this)
         local.browser.open(local.heard)
 
-        local.browser.shutDown()
+        local.browser.close()
 
-        assertEquals(true, local.servers.single().isClosed)
         assertEquals(false, local.browser.post("x"))
+        assertEquals(null, local.browser.origin)
     }
 }

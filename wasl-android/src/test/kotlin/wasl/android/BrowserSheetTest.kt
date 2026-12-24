@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.core.content.IntentCompat
 import androidx.browser.customtabs.CustomTabsCallback
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.browser.customtabs.CustomTabsService
@@ -19,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
@@ -98,6 +100,19 @@ class BrowserSheetTest {
         assertEquals("http://127.0.0.1:50001/#wasl=secret", intent.dataString)
         assertNull(intent.selector)
         assertNull(intent.clipData)
+    }
+
+    @Test
+    fun `the browser is asked to keep the app awake while the tab is open`() {
+        val intent = tabIntent("http://127.0.0.1:50001/", "other.browser", session = null).keepingAwake(context)
+
+        val service = checkNotNull(
+            IntentCompat.getParcelableExtra(intent, "android.support.customtabs.extra.KEEP_ALIVE", Intent::class.java),
+        )
+        val declared = checkNotNull(service.component)
+        assertEquals(context.packageName, declared.packageName)
+        assertEquals(true, context.packageManager.getServiceInfo(declared, 0).exported)
+        assertNotNull(Robolectric.buildService(TabKeepAlive::class.java).create().get().onBind(service))
     }
 
     @Test
