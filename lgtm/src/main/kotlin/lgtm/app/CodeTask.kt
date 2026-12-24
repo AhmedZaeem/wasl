@@ -64,7 +64,7 @@ private fun Search(
     onOpenAnswer: () -> Unit,
 ) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
-    if (state.wrong > 0) {
+    if (state.wrong > 0 && picked == null) {
         Text(
             stringResource(
                 R.string.wrong_try,

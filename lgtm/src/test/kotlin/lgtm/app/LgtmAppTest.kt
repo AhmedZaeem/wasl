@@ -154,6 +154,19 @@ class LgtmAppTest {
     }
 
     @Test
+    fun `picking new lines hides the message about the wrong ones`() {
+        start("page-offset")
+        tapLine(2)
+        scrollAndTap("Check")
+        waitForText("Wrong tries: 1. You can still score 90.")
+
+        tapLine(7)
+
+        rule.onNodeWithText("Wrong tries", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Picked: Line 7").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun `giving up asks first and then opens the answer`() {
         start("cancel-swallowed")
         scrollAndTap("I give up")
@@ -247,7 +260,7 @@ class LgtmAppTest {
         screen.emulateSavedInstanceStateRestore()
         waitFor { model !== killed && model?.review != null }
 
-        waitForText("Wrong tries: 1")
+        waitForText("Picked: Line 8")
         rule.onNodeWithText("The offset").assertExists()
         scrollAndTap("Check")
         waitForText("Score 90")
