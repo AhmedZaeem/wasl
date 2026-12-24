@@ -19,9 +19,9 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | `:lgtm-core` | Challenges, grading, week plan, tools and demo script. Tested on the JVM |
 | `:lgtm` | Demo app: 5 challenges, week plan and a scripted talk. No account and no network. The real mode is not started |
 | Azma | On hold |
-| 16 checks on a real phone | None run. 6 passed on an emulator, see [SPIKE.md](docs/SPIKE.md) |
+| 16 checks on a real phone | 6 passed on one phone and on an emulator. 10 not run, see [SPIKE.md](docs/SPIKE.md) |
 
-Nothing here has run on a real phone yet.
+The demo app, the storage, the locked WebView and the browser sheet ran on one phone, a realme 12 Pro 5G. No real account or model has been used yet. [TESTED.md](docs/TESTED.md) lists what was tried.
 
 ## Layout
 
