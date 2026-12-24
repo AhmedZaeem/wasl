@@ -53,4 +53,5 @@ kotlin {
 dependencies {
     implementation(project(":wasl-android"))
     implementation(libs.coroutines.android)
+    implementation(libs.browser)
 }
