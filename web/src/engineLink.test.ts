@@ -1,11 +1,13 @@
 import { expect, test, vi } from 'vitest';
-import { FakeClient, FakeSession, says } from '../test/fakeClient.ts';
+import { calls, FakeClient, FakeSession, says } from '../test/fakeClient.ts';
 import type { Answer } from '../test/fakeClient.ts';
 import { FakePort, settle } from '../test/fakePort.ts';
 import { EngineLink } from './engineLink.ts';
 
 const HOST = 'wasl.example';
 const APP = 'android-app://wasl.example';
+
+const ADD = { name: 'add', description: 'Adds', inputSchema: { type: 'object' } };
 
 const offer = (origin: string, port: FakePort): MessageEvent => (
   { origin, ports: [port], data: '' } as unknown as MessageEvent
@@ -93,4 +95,17 @@ test('a change of account before the app spoke waits for its init', () => {
 
   next.receive('init');
   expect(next.of('state')).toMatchObject([{ status: 'noWallet' }]);
+});
+
+test('a ping while a tool waits is answered, and the answer goes on', async () => {
+  const { port } = open(calls('add', {}), says('done'));
+  port.receive('init');
+  port.receive('ask', { turnId: 't1', system: 's', history: [], userText: 'hi', tools: [ADD] });
+  await vi.waitFor(() => expect(port.of('approvalAsk')).toHaveLength(1));
+
+  port.receive('ping', { id: 3 });
+
+  expect(port.of('pong')).toMatchObject([{ id: 3 }]);
+  port.reply(port.of('approvalAsk')[0]?.id, 'approve');
+  await vi.waitFor(() => expect(port.of('toolCall')).toHaveLength(1));
 });

@@ -14,6 +14,7 @@ export const PAGE_LIMITS = {
   cancel: KB,
   done: 256 * KB,
   failed: 4 * KB,
+  pong: KB,
 } as const;
 
 export type PageType = keyof typeof PAGE_LIMITS;
@@ -52,4 +53,5 @@ export type HostMessage =
   | { type: 'stop'; turnId: string }
   | { type: 'signIn'; account: string }
   | { type: 'cancelSignIn' }
-  | { type: 'signOut' };
+  | { type: 'signOut' }
+  | { type: 'ping'; id: number };
