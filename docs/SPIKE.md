@@ -1,10 +1,10 @@
 # Phone checks
 
-None of these has been run. Record the phone and the Android, WebView and Chrome versions with each result, failures included.
+None of these has been run on a phone. Some have run on an emulator, see below, which does not replace the phone. Record the phone and the Android, WebView and Chrome versions with each result, failures included.
 
 Run B1, B3, B4, B11, B12 and B13 first, since they decide whether both modes work. B11 to B16 need a domain and a site key.
 
-| Check | Passes when | Result |
+| Check | Passes when | Phone |
 | --- | --- | --- |
 | B1 | The page loads from assets on your domain, in a secure context | Not run |
 | B2 | `waslHost` is missing on any other origin | Not run |
@@ -22,3 +22,26 @@ Run B1, B3, B4, B11, B12 and B13 first, since they decide whether both modes wor
 | B14 | The wallet connects from the sheet and again without the home page | Not run |
 | B15 | The Kotlin card shows over the sheet, and a forged call writes nothing | Not run |
 | B16 | After more than a minute away the sheet reconnects or says it was cut | Not run |
+
+## Emulator
+
+Pixel_10_Pro_XL image, x86_64, Android 17 (API 37.1), WebView 159.0.8154.107, 2026-12-24, origin `https://wasl.example`, `:spike` debug build. B4, B5, B6 and B10 to B16 were not run.
+
+| Check | Emulator | Evidence |
+| --- | --- | --- |
+| B1 | Pass | `index.html` and `engine.js` return 200 at `https://wasl.example/assets/wasl/`, `isSecureContext` is true |
+| B2 | Pass | `typeof waslHost` is `object` on the page and `undefined` in a live `https://openrouter.ai` frame, with the CSP bypassed to load it. A main frame on another host gets the 403 and also has no `waslHost` |
+| B3 | Pass | `noWallet` 1.3 to 2.4 s after `onCreate`, 10 cold starts |
+| B7 | Pass | Forged `toolCall` without a turn and inside an open one: both `not_approved`, the write tool never ran |
+| B8 | Pass | With the CSP, `fetch` to `example.com` fails with a `connect-src` violation. With the CSP bypassed, it gets the 403 from `EgressGate`. `openrouter.ai` still answers 200 |
+| B9 | Pass | `Page.crash` during a question: the app process lives, the screen says "The engine stopped", the question stays, a new page reaches `noWallet` 0.5 s later |
+
+In B7 and B9 the script forges the connected state, since no account was signed in. The 403 page in B2 shows as a browser error page, so it proves less than the frame.
+
+WebView settings read on the emulator: Safe Browsing on, file and content access off, no multiple windows, mixed content never allowed. Robolectric always reports Safe Browsing as off, so no unit test covers it.
+
+To run them again, with `:spike` installed on a device:
+
+```bash
+node spike/checks/run.ts "$ANDROID_HOME/platform-tools/adb" <serial> [check]
+```
