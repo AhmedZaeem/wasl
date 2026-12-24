@@ -15,7 +15,7 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | --- | --- |
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
-| `:wasl-android` | Covered WebView engine and sign-in. No sheet, chat, approval or storage yet |
+| `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen and sealed storage. No browser sheet yet |
 | Azma, LGTM | Not started |
 | 16 checks on a real phone | None run. 6 passed on an emulator, see [SPIKE.md](docs/SPIKE.md) |
 
@@ -24,8 +24,8 @@ Nothing here has run on a real phone yet.
 ## Layout
 
 - `wasl-core`: the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
-- `wasl-android`: the locked WebView, the bridge, sign-in and the Compose surface.
-- `spike`: a debug app for the checks in SPIKE.md.
+- `wasl-android`: the locked WebView, the bridge, sign-in, the Compose chat, approval card and account screen, their Arabic and English text, and the Keystore storage.
+- `spike`: a debug app for the checks in SPIKE.md, and a demo of the screens that needs no account.
 - `web/src/engine.ts`: runs the SDK inside the WebView.
 - `web/src/sheet.tsx`, `web/src/home.tsx`: the pages hosted on your domain.
 - `web/contract`: tests of the SDK behaviour Wasl relies on. Run them before moving to another SDK version.
@@ -47,6 +47,12 @@ The Android modules need SDK platform 37.1, its path in `local.properties`, and 
 
 ```bash
 ./gradlew :wasl-android:testDebugUnitTest lintDebug assembleDebug
+```
+
+The storage test needs an emulator or a phone:
+
+```bash
+./gradlew :wasl-android:connectedDebugAndroidTest
 ```
 
 The hosted pages need your own settings:
