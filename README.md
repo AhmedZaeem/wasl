@@ -6,6 +6,7 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 
 | Mode | What the user sees | Accounts |
 | --- | --- | --- |
+| Wallet page | A Compose chat. The app serves the SDK's page itself and opens it in the TensorPass app, with no website | The wallet |
 | Full screen | A Compose chat, with the SDK in a covered WebView | OpenRouter, TensorPass plan |
 | Browser sheet | Compose on top, the SDK's own chat in a Partial Custom Tab | All of those, free answers and the wallet |
 
@@ -15,13 +16,13 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | --- | --- |
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
-| `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The sheet and the hosted page exchange messages on a phone, without an account so far |
+| `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The wallet page answered with a real account on a phone. The sheet and the hosted page exchanged messages there without one |
 | `:lgtm-core` | Challenges, grading, week plan, tools and demo script. Tested on the JVM |
 | `:lgtm` | Demo app: 5 challenges, week plan and a scripted talk. No account and no network. The real mode is not started |
 | Azma | On hold |
 | 16 checks on a real phone | 6 passed on one phone and on an emulator. 10 not run, see [SPIKE.md](docs/SPIKE.md) |
 
-The demo app, the storage, the locked WebView and the browser sheet ran on one phone, a realme 12 Pro 5G. No real account or model has been used yet. [TESTED.md](docs/TESTED.md) lists what was tried.
+The demo app, the storage, the locked WebView and the browser sheet ran on one phone, a realme 12 Pro 5G. The wallet page also ran there with TensorPass 0.2.5 and an OpenRouter account: approval, question, tool and answer. [TESTED.md](docs/TESTED.md) lists what was tried.
 
 ## Layout
 
