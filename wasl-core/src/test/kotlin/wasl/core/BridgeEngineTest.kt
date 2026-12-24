@@ -323,6 +323,18 @@ class BridgeEngineTest {
     }
 
     @Test
+    fun request_the_page_cancels_closes_its_card() = runTest {
+        val bridge = Bridge(this)
+        bridge.connect()
+        bridge.ask()
+        bridge.approvalAsk(1, callOf("write_note"))
+
+        bridge.send(PageMessage.Cancel(bridge.epoch, 1))
+
+        assertNull(bridge.desk.open.value)
+    }
+
+    @Test
     fun slow_tool_times_out_after_30_seconds() = runTest {
         val bridge = Bridge(this, slowRead = true)
         bridge.connect()

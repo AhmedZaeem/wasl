@@ -3,6 +3,7 @@ package wasl.core
 import java.security.SecureRandom
 import java.util.Base64
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -40,7 +41,17 @@ public class BridgeEngine(
     private inner class Turn(val id: TurnId) {
         val events = Channel<TurnEvent>(Channel.UNLIMITED)
         val requests = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job))
+        val jobs = HashMap<Long, Job>()
         var nextSeq = 0
+
+        fun launch(id: Long, block: suspend () -> Unit) {
+            val job = requests.launch(start = CoroutineStart.LAZY) {
+                block()
+                jobs.remove(id)
+            }
+            jobs.put(id, job)?.cancel()
+            job.start()
+        }
     }
 
     private val current = MutableStateFlow<EngineState>(EngineState.Loading)
@@ -165,7 +176,7 @@ public class BridgeEngine(
                 approve(message.id, ToolCall(message.turnId, message.callId, message.name, message.args))
             is PageMessage.ToolRequest ->
                 run(message.id, ToolCall(message.turnId, message.callId, message.name, message.args))
-            is PageMessage.Cancel -> Unit
+            is PageMessage.Cancel -> turn?.jobs?.remove(message.id)?.cancel()
             is PageMessage.Done -> onTurn(message.turnId) { finish(it, message) }
             is PageMessage.Failed -> onTurn(message.turnId) {
                 it.events.trySend(TurnEvent.Failed(message.code, message.message))
@@ -208,14 +219,14 @@ public class BridgeEngine(
 
     private fun approve(id: Long, call: ToolCall) {
         val asked = turnOf(call) ?: return reply(id, approved = false)
-        asked.requests.launch {
+        asked.launch(id) {
             reply(id, tools.authorize(call))
         }
     }
 
     private fun run(id: Long, call: ToolCall) {
         val asked = turnOf(call) ?: return post(id, ToolErrors.notApproved)
-        asked.requests.launch {
+        asked.launch(id) {
             val result = tools.callInTime(call)
             asked.events.trySend(TurnEvent.ToolFinished(call, result))
             post(id, result)
