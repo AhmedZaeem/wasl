@@ -48,16 +48,18 @@ realme 12 Pro 5G (RMX3842), Android 16, realme UI 7.0, TensorPass 0.2.5 from Goo
 | Tried | Result |
 | --- | --- |
 | The local page in Brave, then Approve in the wallet | **Failed.** TensorPass crashed with a `NullPointerException` after each approval. An https page in Brave had the same crash, which is [issue 1245](https://github.com/tensorpass/aiconnect/issues/1245) |
-| The local page in TensorPass's own browser | Pass. It linked with no crash in five runs |
+| The local page in TensorPass's own browser | Pass. It linked with no crash in seven runs |
 | A question right after the link | Pass. The card, the tool and the answer went through |
 | An approval within 8 s | Pass. The app came forward by itself |
 | An approval after 50 s or more | The phone froze the app about 10 s after the wallet covered it. The app did not come forward by itself |
-| Back by hand after a slow approval | **Failed once.** The app stayed at `Loading` and the reason was not found. Not tried again yet |
+| Back by hand after a slow approval | **Failed once.** The app stayed at `Loading` and the reason was not found |
+| Back by hand after a slow approval, with the ping | Pass, once. The app was frozen for more than a minute and was `Ready` 0.2 s after it woke |
 | Back with a link on the page after a slow approval | Pass, twice. The app came forward at once and was `Ready` after 2.4 s and 9 s. The wallet's side had been sending again at growing intervals, up to 13 s, while the app was frozen |
+| Back with the button on the page after a slow approval, with the ping | Pass, once. `Ready` 0.2 s after the app woke, while the wallet's side still had about 23 s to wait before sending again. The next question, its card, the tool and the answer went through |
 | A question after 4 min hidden | Pass. The page did not answer until the wallet was shown for about 1.3 s. The page was the same and got the question once |
 | A new start of the app | The wallet asked for approval again |
 
-The ping on coming back and the final button were added after these runs.
+The two rows with the ping are from the final build, commit `34d6361`. The other rows are from builds without the ping.
 
 ## Emulator
 
