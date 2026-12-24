@@ -18,5 +18,9 @@
             android:name="androidx.browser.customtabs.PostMessageService"
             android:exported="true"
             tools:ignore="ExportedService" />
+        <service
+            android:name="wasl.android.TabKeepAlive"
+            android:exported="true"
+            tools:ignore="ExportedService" />
     </application>
 </manifest>

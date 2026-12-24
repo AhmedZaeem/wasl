@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import wasl.core.BridgeEngine
@@ -62,8 +64,18 @@ internal class TabChannel(
     private var isWaking = false
     private var isSilent = false
     private var hiddenAt = 0L
+    private val waking = Mutex()
 
-    val engine = BridgeEngine(config, tools, scope, transport, now, onRejected = onRejected, restarts = false)
+    val engine = BridgeEngine(
+        config = config,
+        tools = tools,
+        scope = scope,
+        transport = transport,
+        now = now,
+        onRejected = onRejected,
+        restarts = false,
+        beforeReply = ::wake,
+    )
     val isVisible: StateFlow<Boolean> = visible.asStateFlow()
 
     fun ask(request: TurnRequest): Flow<TurnEvent> = flow {
@@ -88,12 +100,17 @@ internal class TabChannel(
     }
 
     fun open() {
+        if (isOpen && engine.state.value !is EngineState.Broken && app.showTab()) return
         isOpen = true
         isLinked = null
         isLoaded = false
         isAsked = false
         engine.start()
         if (!browser.open(this)) lost("browser_missing")
+    }
+
+    fun showApp() {
+        if (!isWaking) app.showApp()
     }
 
     fun finished() {
@@ -146,10 +163,11 @@ internal class TabChannel(
 
     override fun refused() = lost("browser_missing")
 
-    private suspend fun wake(): String? {
-        if (visible.value || isAwake()) return null
+    private suspend fun wake(): String? = waking.withLock {
+        if (visible.value) return null
         isWaking = true
         try {
+            if (isAwake()) return null
             if (!app.showTab()) return SILENT
             var failure: String? = SILENT
             withTimeoutOrNull(WAKE_MS) { failure = firstAnswer() }
@@ -164,16 +182,21 @@ internal class TabChannel(
         !isSilent && now() - hiddenAt < LONG_HIDE_MS && engine.pageAnswers(QUICK_PING_MS)
 
     private suspend fun firstAnswer(): String? {
-        while (true) {
+        var answers = 0
+        while (answers < STEADY_ANSWERS) {
             val state = engine.state.value
             if (state is EngineState.Broken) return state.message
-            if (visible.value && state !is EngineState.Loading && engine.pageAnswers(QUICK_PING_MS)) return null
+            val canAnswer = visible.value && state !is EngineState.Loading
+            answers = if (canAnswer && engine.pageAnswers(WAKE_PING_MS)) answers + 1 else 0
             delay(RETRY_MS)
         }
+        return null
     }
 
     private suspend fun watchPage() {
-        combine(visible, app.isInFront) { isVisible, isInFront -> !isVisible && isInFront }
+        combine(visible, app.isInFront, engine.openDecisions) { isVisible, isInFront, decisions ->
+            !isVisible && isInFront && decisions == 0
+        }
             .distinctUntilChanged()
             .collectLatest { isJudged ->
                 while (isJudged) {
@@ -201,6 +224,8 @@ internal class TabChannel(
         const val SILENT = "page_silent"
         const val LONG_HIDE_MS = 50_000L
         const val QUICK_PING_MS = 2_000L
+        const val WAKE_PING_MS = 500L
+        const val STEADY_ANSWERS = 2
         const val RETRY_MS = 200L
         const val WAKE_MS = 20_000L
         const val PING_EVERY_MS = 10_000L

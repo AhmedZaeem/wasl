@@ -97,6 +97,23 @@ On the realme 12 Pro 5G with Brave 1.101.68, the bridge page answered after 60 s
 
 To run it again: `adb shell am start -n wasl.spike/.TabProbeActivity`, then read the `wasl-tab` log for 190 s.
 
+### Page from the app itself
+
+`TabActivity` in `:spike` serves the page on `127.0.0.1`. Same emulator and Chrome, 2026-12-24, target SDK 37, no wallet. The connected state, the tool call and the answer were forged in the page.
+
+| Tried | Result |
+| --- | --- |
+| A question, the approval card, the tool and the answer | Pass. The tool ran once |
+| A question after 65 s and 5 min hidden | Pass. The tab came back without a reload, the socket connected again after about 1 s, and the page got the question once |
+| The approval card left open for 90 s and for 5 min | Pass. The socket closed when the page woke and came back about 1 s later. The approval, the tool and the answer went through once each |
+| An answer held back with the tab hidden | The page stopped at about 60 s and the chat said so |
+| The tab in front for 2 min, then the account becomes ready | Pass. The app stayed awake and came forward by itself. Before `TabKeepAlive`, Android froze it after 60 to 90 s, and closing the tab was the only way back |
+| The app killed while the tab was hidden | The page said it had ended once it was shown, and its storage was empty |
+| The token in system output | `WindowManager` still writes the first address to logcat, and `dumpsys activity` shows it. Opened again after the first proof, that address did not connect, and the first tab kept its connection. The token was not in our log, the notifications or the app's files |
+| The tab closed by hand, then Connect | Pass. A new tab opened on a new port |
+
+Android 17 also has a `USE_LOOPBACK_INTERFACE` permission. This image enforces it only for apps that target a higher SDK than 37, so `:spike` does not declare it. Chrome does. Check it again before raising the target SDK. The app only serves cleartext, so its network security config needs no change.
+
 ### Run the WebView checks again
 
 With `:spike` installed on a device:

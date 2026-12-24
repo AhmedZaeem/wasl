@@ -65,6 +65,10 @@ public sealed interface HostMessage {
     @Serializable
     @SerialName("ping")
     public data class Ping(override val epoch: String, val id: Long) : HostMessage
+
+    @Serializable
+    @SerialName("resumed")
+    public data class Resumed(override val epoch: String) : HostMessage
 }
 
 @Serializable

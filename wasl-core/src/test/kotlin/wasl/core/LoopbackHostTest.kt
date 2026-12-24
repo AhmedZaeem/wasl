@@ -77,22 +77,36 @@ class LoopbackHostTest {
         HttpResponse.BodyHandlers.ofString(),
     )
 
-    private fun open(listener: Listener, origin: String = host.origin): WebSocket = client.newWebSocketBuilder()
-        .header("Origin", origin)
-        .subprotocols("wasl")
-        .buildAsync(URI(host.origin.replace("http", "ws") + "/wasl"), listener)
-        .join()
+    private fun open(listener: Listener, origin: String = host.origin, to: LoopbackHost = host): WebSocket =
+        client.newWebSocketBuilder()
+            .header("Origin", origin)
+            .subprotocols("wasl")
+            .buildAsync(URI(to.origin.replace("http", "ws") + "/wasl"), listener)
+            .join()
 
-    private fun connect(listener: Listener = Listener(), token: String = host.token): WebSocket {
-        val socket = open(listener)
-        val nonce = "A".repeat(22)
-        socket.sendText(nonce, true).join()
-        val answer = listener.next().orEmpty()
-        val proof = PageProof(token, host.origin.removePrefix("http://"), answer.substringBefore('.'))
-        if (token == host.token) assertEquals(proof.answer(nonce), answer) else proof.answer(nonce)
-        socket.sendText(proof.ofPage(), true).join()
-        return socket
+    private inner class Page(token: String, to: LoopbackHost = host, keeps: Boolean = true) {
+        val listener = Listener()
+        val socket = open(listener, to.origin, to)
+        private val nonce = "A".repeat(22)
+        private val answer = socket.sendText(nonce, true).join().let { listener.next().orEmpty().split('.') }
+        private val proof = PageProof(token, to.origin.removePrefix("http://"), nonce, answer.first())
+        val isKnown = proof.ofApp() in answer.drop(1)
+        val verdict: String?
+        val token: String
+
+        init {
+            say(proof.ofPage())
+            verdict = if (isKnown) listener.next() else null
+            this.token = if (verdict == "renew") proof.nextToken() else token
+            if (verdict == "renew" && keeps) say("kept")
+        }
+
+        fun say(text: String) {
+            socket.sendText(text, true).join()
+        }
     }
+
+    private fun connect(token: String = host.token): Page = Page(token).also { assertTrue(it.isKnown) }
 
     private fun raw(request: String): String = Socket(InetAddress.getByName("127.0.0.1"), URI(host.origin).port).use {
         it.soTimeout = 3_000
@@ -138,8 +152,9 @@ class LoopbackHostTest {
 
     @Test
     fun carries_messages_both_ways() {
-        val listener = Listener()
-        val socket = connect(listener)
+        val page = connect()
+        val listener = page.listener
+        val socket = page.socket
         assertEquals("opened", next())
 
         socket.sendText("مرحبا", true).join()
@@ -151,8 +166,9 @@ class LoopbackHostTest {
 
     @Test
     fun joins_pieces_and_carries_long_messages() {
-        val listener = Listener()
-        val socket = connect(listener)
+        val page = connect()
+        val listener = page.listener
+        val socket = page.socket
         next()
 
         socket.sendText("one ", false).join()
@@ -176,26 +192,53 @@ class LoopbackHostTest {
 
     @Test
     fun a_page_with_the_wrong_token_is_not_heard() {
-        val listener = Listener()
+        val page = Page("wrong")
 
-        connect(listener, token = "wrong")
-
-        assertTrue(listener.end() != null)
+        assertFalse(page.isKnown)
+        assertTrue(page.listener.end() != null)
         assertFalse(host.post("x"))
         assertNull(heard.poll())
     }
 
     @Test
     fun a_page_without_a_proof_does_not_replace_the_real_one() {
-        val real = Listener()
-        connect(real)
+        val real = connect().listener
         assertEquals("opened", next())
 
-        connect(Listener(), token = "wrong")
+        Page("wrong")
 
         assertTrue(host.post("hi"))
         assertEquals("hi", real.next())
         assertNull(heard.poll(200, TimeUnit.MILLISECONDS))
+    }
+
+    @Test
+    fun the_token_of_the_address_works_once() {
+        val page = connect()
+        assertEquals("renew", page.verdict)
+        assertEquals("opened", next())
+
+        assertFalse(Page(host.token).isKnown)
+        assertTrue(host.post("hi"))
+
+        val again = connect(page.token)
+        assertEquals("proven", again.verdict)
+        assertEquals("opened", next())
+    }
+
+    @Test
+    fun both_tokens_work_until_the_page_kept_the_new_one() {
+        val lost = Page(host.token, keeps = false)
+        assertEquals("renew", lost.verdict)
+        lost.socket.abort()
+        assertNull(heard.poll(200, TimeUnit.MILLISECONDS))
+
+        assertTrue(Page(host.token, keeps = false).isKnown)
+        val kept = Page(host.token, keeps = false)
+        kept.socket.abort()
+
+        assertEquals("proven", connect(kept.token).verdict)
+        assertFalse(Page(host.token).isKnown)
     }
 
     @Test
@@ -228,14 +271,7 @@ class LoopbackHostTest {
     fun a_proven_page_stays_after_the_deadline() {
         val short = LoopbackHost({ null }, events, deadlineMs = 300).also { it.start() }
         short.use {
-            val listener = Listener()
-            val socket = client.newWebSocketBuilder().header("Origin", short.origin).subprotocols("wasl")
-                .buildAsync(URI(short.origin.replace("http", "ws") + "/wasl"), listener).join()
-            val nonce = "A".repeat(22)
-            socket.sendText(nonce, true).join()
-            val proof = PageProof(short.token, short.origin.removePrefix("http://"), listener.next().orEmpty().substringBefore('.'))
-            proof.answer(nonce)
-            socket.sendText(proof.ofPage(), true).join()
+            val listener = Page(short.token, short).listener
             assertEquals("opened", next())
 
             Thread.sleep(500)
@@ -247,15 +283,13 @@ class LoopbackHostTest {
 
     @Test
     fun a_new_page_takes_over_from_the_old_one() {
-        val old = Listener()
-        connect(old)
+        val old = connect()
         assertEquals("opened", next())
-        val fresh = Listener()
 
-        connect(fresh)
+        val fresh = connect(old.token).listener
 
         assertEquals("opened", next())
-        assertEquals(4001, old.end())
+        assertEquals(4001, old.listener.end())
         host.post("hi")
         assertEquals("hi", fresh.next())
         assertNull(heard.poll(200, TimeUnit.MILLISECONDS))
@@ -263,7 +297,7 @@ class LoopbackHostTest {
 
     @Test
     fun says_when_the_page_is_gone() {
-        val socket = connect()
+        val socket = connect().socket
         next()
 
         socket.abort()
@@ -274,8 +308,9 @@ class LoopbackHostTest {
 
     @Test
     fun drops_a_message_over_the_limit() {
-        val listener = Listener()
-        val socket = connect(listener)
+        val page = connect()
+        val listener = page.listener
+        val socket = page.socket
         next()
 
         socket.sendText("a".repeat(600_000), true)
@@ -285,8 +320,7 @@ class LoopbackHostTest {
 
     @Test
     fun closing_ends_the_page_and_the_port() {
-        val listener = Listener()
-        connect(listener)
+        val listener = connect().listener
         next()
         val port = URI(host.origin).port
 
