@@ -72,6 +72,7 @@ public class ScriptedAiEngine(
         private suspend fun call(step: ScriptStep.Call): Boolean {
             val call = ToolCall(turnId, "script_${++calls}", step.name, step.args)
             if (tools.needsAuthorization(call) && !tools.authorize(call)) {
+                events.emit(TurnEvent.ToolFinished(call, ToolErrors.declined))
                 record(call, ToolErrors.declined)
                 return false
             }
