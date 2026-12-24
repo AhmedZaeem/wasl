@@ -26,6 +26,7 @@ export function keepSearching(client: { readonly state: ConnectionState }): () =
       if (client.state.status !== 'noWallet') {
         return;
       }
+      copies.postMessage('back');
       stepLifecycle('resume');
       lookAfter(Math.min(wait * 2, LONGEST_WAIT_MS), left - wait);
     }, wait);
