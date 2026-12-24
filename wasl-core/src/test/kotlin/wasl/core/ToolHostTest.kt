@@ -1,13 +1,15 @@
 package wasl.core
 
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 
 class ToolHostTest {
     private val read = NoteTool("read_note", Effect.READ)
@@ -168,10 +170,18 @@ class ToolHostTest {
 
     @Test
     fun cancellation_passes_through_a_tool() = runTest {
-        val stopped = NoteTool("read_note", Effect.READ) { throw CancellationException("stop") }
-        val host = ToolHost(listOf(stopped), GrantStore({ 0 }), MemoryReceiptStore(), approver)
+        val slow = NoteTool("read_note", Effect.READ) { awaitCancellation() }
+        val host = ToolHost(listOf(slow), GrantStore({ 0 }), MemoryReceiptStore(), approver)
 
-        assertFailsWith<CancellationException> { host.call(callOf("read_note")) }
+        assertFailsWith<TimeoutCancellationException> { withTimeout(10) { host.call(callOf("read_note")) } }
+    }
+
+    @Test
+    fun timeout_inside_a_tool_is_a_tool_failure() = runTest {
+        val slow = NoteTool("read_note", Effect.READ) { withTimeout(10) { awaitCancellation() } }
+        val host = ToolHost(listOf(slow), GrantStore({ 0 }), MemoryReceiptStore(), approver)
+
+        assertError("tool_failed", host.call(callOf("read_note")))
     }
 
     @Test

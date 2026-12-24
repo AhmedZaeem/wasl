@@ -1,6 +1,7 @@
 package wasl.core
 
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonPrimitive
 
 public object ToolErrors {
@@ -36,9 +37,8 @@ public class ToolHost(
         }
         val card = try {
             tool.preview(call.args)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             return true
         }
         val approved = tool.spec.effect == Effect.SILENT_WRITE || approver.ask(call, card)
@@ -82,10 +82,12 @@ public class ToolHost(
         errorOf(error)
     }
 
-    private fun errorOf(error: Exception): ToolResult = when (error) {
-        is CancellationException -> throw error
-        is ToolInputError -> ToolResult.Error(error.code, error.message.orEmpty())
-        else -> ToolErrors.toolFailed
+    private suspend fun errorOf(error: Exception): ToolResult {
+        currentCoroutineContext().ensureActive()
+        return when (error) {
+            is ToolInputError -> ToolResult.Error(error.code, error.message.orEmpty())
+            else -> ToolErrors.toolFailed
+        }
     }
 
     private fun genericCard(spec: ToolSpec, call: ToolCall): ApprovalCard = ApprovalCard(
