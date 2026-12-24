@@ -24,6 +24,7 @@
     <string name="wasl_failure_page_failed">لم تُحمَّل صفحة المحادثة. تحقق من اتصالك.</string>
     <string name="wasl_failure_tab_closed">أُغلق تبويب المتصفح. افتحه من جديد للمحادثة.</string>
     <string name="wasl_failure_page_silent">أوقف المتصفح صفحة المحادثة مؤقتًا. اسأل مرة أخرى.</string>
+    <string name="wasl_failure_engine_restarted">بدأت صفحة المحادثة من جديد وضاعت هذه الإجابة. اسأل مرة أخرى.</string>
     <string name="wasl_failure_other">حدث خطأ. حاول مرة أخرى.</string>
 
     <string name="wasl_you_said">أنت: %1$s</string>

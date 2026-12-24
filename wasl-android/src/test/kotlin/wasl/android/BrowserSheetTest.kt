@@ -82,6 +82,25 @@ class BrowserSheetTest {
     }
 
     @Test
+    fun `an address with a token never goes to an app that only offers tabs`() {
+        installBrowser("other.browser")
+
+        assertNull(sheetBrowserOf(context, chosen = null, onlyDefault = true))
+        assertNull(sheetBrowserOf(context, "missing.browser", onlyDefault = true))
+        assertEquals("other.browser", sheetBrowserOf(context, "other.browser", onlyDefault = true))
+    }
+
+    @Test
+    fun `an address with a token names its browser and lets no other app answer`() {
+        val intent = tabIntent("http://127.0.0.1:50001/#wasl=secret", "other.browser", session = null)
+
+        assertEquals("other.browser", intent.`package`)
+        assertEquals("http://127.0.0.1:50001/#wasl=secret", intent.dataString)
+        assertNull(intent.selector)
+        assertNull(intent.clipData)
+    }
+
+    @Test
     fun `the tab is a fixed bottom sheet that leaves the app usable`() {
         val intent = sheetIntent(SheetConfig(ORIGIN), "other.browser", session = null, height = 1_600)
 

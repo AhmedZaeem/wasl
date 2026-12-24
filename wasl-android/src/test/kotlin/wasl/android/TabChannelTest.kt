@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -538,5 +539,157 @@ class TabChannelTest {
 
             assertEquals(inits, tab.browser.posted.size, from)
         }
+    }
+
+    @Test
+    fun opening_while_the_tab_is_there_shows_it_and_a_broken_one_is_opened_again() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+
+        tab.channel.open()
+        assertEquals(1, tab.browser.opens)
+        assertEquals(1, tab.tabShows)
+        assertIs<EngineState.Ready>(tab.state)
+
+        tab.channel.disconnected()
+        tab.channel.open()
+        assertEquals(2, tab.browser.opens)
+    }
+
+    private fun Tab.askForTheNote() =
+        say("approvalAsk", """"id":2,"turnId":"t1","callId":"c2","name":"write_note","args":{}""")
+
+    private fun Tab.replies() = browser.posted.filter { it.text("type") == "reply" }.map { it.text("value") }
+
+    @Test
+    fun a_card_that_is_read_slowly_keeps_the_answer_and_its_reply_wakes_the_tab() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        tab.ask()
+        tab.askForTheNote()
+        tab.browser.isAwake = false
+
+        advanceTimeBy(100_000)
+        assertEquals(emptyList(), tab.events)
+        assertEquals(0, tab.tabShows)
+
+        tab.desk.answer(checkNotNull(tab.desk.open.value), approved = true)
+        advanceTimeBy(5_000)
+
+        assertEquals(1, tab.tabShows)
+        assertEquals(1, tab.appShows)
+        assertEquals(listOf<String?>("approve"), tab.replies())
+        assertEquals(emptyList(), tab.events)
+    }
+
+    @Test
+    fun a_quick_decision_is_sent_without_showing_the_tab() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        tab.ask()
+        tab.askForTheNote()
+
+        tab.desk.answer(checkNotNull(tab.desk.open.value), approved = true)
+        advanceTimeBy(1_000)
+
+        assertEquals(0, tab.tabShows)
+        assertEquals(listOf<String?>("approve"), tab.replies())
+    }
+
+    @Test
+    fun a_decision_for_a_page_that_is_gone_ends_the_answer_without_a_reply() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        tab.ask()
+        tab.askForTheNote()
+        tab.browser.isAwake = false
+        tab.onShow = {
+            tab.isAppInFront.value = false
+            tab.channel.navigated(SheetEvent.SHOWN)
+        }
+        advanceTimeBy(120_000)
+
+        tab.desk.answer(checkNotNull(tab.desk.open.value), approved = true)
+        advanceTimeBy(21_000)
+
+        assertEquals("page_silent", assertIs<TurnEvent.Failed>(tab.events.single()).code)
+        assertEquals(emptyList(), tab.replies())
+        assertEquals(0, tab.note.runs)
+    }
+
+    @Test
+    fun silence_after_the_decision_still_ends_the_answer() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        tab.ask()
+        tab.askForTheNote()
+        tab.desk.answer(checkNotNull(tab.desk.open.value), approved = true)
+        runCurrent()
+        tab.browser.isAwake = false
+
+        advanceTimeBy(20_001)
+
+        assertEquals("page_silent", tab.events.filterIsInstance<TurnEvent.Failed>().single().code)
+    }
+
+    @Test
+    fun a_page_that_answers_once_and_then_reconnects_gets_the_question_once_on_the_new_channel() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        tab.onShow = {
+            tab.appears()
+            backgroundScope.launch {
+                delay(100)
+                tab.browser.isAwake = false
+                tab.browser.takesMessages = false
+                delay(1_000)
+                tab.browser.isAwake = true
+                tab.browser.takesMessages = true
+                tab.greeted()
+                tab.say("state", """"status":"connected","provider":"TensorPass","account":"wallet"""")
+            }
+        }
+        advanceTimeBy(60_000)
+        val before = tab.epoch
+
+        tab.ask()
+        advanceTimeBy(10_000)
+
+        assertEquals(1, tab.asks)
+        assertEquals(tab.epoch, tab.browser.posted.last { it.text("type") == "ask" }.text("epoch"))
+        assertEquals(false, before == tab.epoch)
+        assertEquals(emptyList(), tab.events)
+        assertIs<EngineState.Ready>(tab.state)
+    }
+
+    @Test
+    fun an_app_that_comes_forward_on_every_ready_does_not_cut_the_wake_short() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        backgroundScope.launch {
+            tab.channel.engine.state.collect { if (it is EngineState.Ready) tab.channel.showApp() }
+        }
+        runCurrent()
+        val before = tab.appShows
+        tab.onShow = {
+            tab.appears()
+            tab.greeted()
+            tab.say("state", """"status":"connected","provider":"TensorPass","account":"wallet"""")
+        }
+        advanceTimeBy(90_000)
+
+        tab.ask()
+        advanceTimeBy(5_000)
+
+        assertEquals(1, tab.asks)
+        assertEquals(before + 1, tab.appShows)
+        assertEquals(emptyList(), tab.events)
     }
 }

@@ -30,9 +30,13 @@ public class BrowserSheet(
     private var host: Host? = null
     private val browser = CustomTabBrowser(
         context = context.applicationContext,
-        config = config,
+        chosen = config.browser,
+        site = config.origin,
         screenHeight = ::screenHeight,
         launch = { intent -> host?.launcher?.launch(intent) },
+        intentFor = { browser, session ->
+            sheetIntent(config, browser, session, (screenHeight() * SHEET_HEIGHT).toInt())
+        },
     )
     private val channel =
         SheetChannel(config.origin, system, tools, desk, browser, scope, SystemClock::elapsedRealtime)
