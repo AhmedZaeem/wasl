@@ -1,7 +1,9 @@
 package lgtm.core
 
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -114,6 +116,11 @@ private class MarkPoint(
 }
 
 private class ChangePlan(private val desk: ReviewDesk, private val language: Language) : NativeTool {
+    private val dates = DateTimeFormatter.ofPattern(
+        language.pick("EEEE, d MMMM", "EEEE، d MMMM"),
+        Locale.forLanguageTag(language.code),
+    )
+
     override val spec = ToolSpec(
         name = "change_plan",
         title = language.pick("Change the plan", "تعديل الخطة"),
@@ -138,7 +145,7 @@ private class ChangePlan(private val desk: ReviewDesk, private val language: Lan
         return ApprovalCard(
             title = args.text("reason", max = 120),
             rows = changes.zip(before) { change, day ->
-                CardRow(change.day.toString(), name(day.skill, day.level), name(change.skill, change.level))
+                CardRow(change.day.format(dates), name(day.skill, day.level), name(change.skill, change.level))
             },
         )
     }
@@ -158,7 +165,7 @@ private class ChangePlan(private val desk: ReviewDesk, private val language: Lan
         }
     }
 
-    private fun name(skill: String, level: Int) = language.pick("$skill, level $level", "$skill، مستوى $level")
+    private fun name(skill: String, level: Int) = language.pick("$skill, level $level", "مستوى $level، $skill")
 
     private fun JsonObject.changes(): List<PlanChange> {
         val changes = items("changes", 1..7).map { item ->

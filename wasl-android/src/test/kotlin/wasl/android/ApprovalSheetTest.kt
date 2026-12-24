@@ -167,6 +167,17 @@ class ApprovalSheetTest {
     }
 
     @Test
+    fun `turning the phone keeps the card open`() {
+        val answer = ask()
+        show()
+
+        rule.activityRule.scenario.recreate()
+
+        assertFalse(answer.isCompleted)
+        assertNotNull(desk.open.value)
+    }
+
+    @Test
     fun `the second tap of a double tap does not approve the next card`() {
         val first = ask(title = "First")
         val second = ask(title = "Second")

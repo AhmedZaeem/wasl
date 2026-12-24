@@ -60,7 +60,8 @@ private class WrittenChallenge(
     private val level: Int,
     private val title: WrittenText,
     private val language: String,
-    private val code: String,
+    private val code: String = "",
+    private val brief: WrittenText? = null,
     private val issue: WrittenIssue? = null,
     private val rubric: List<WrittenPoint> = emptyList(),
 ) {
@@ -71,7 +72,7 @@ private class WrittenChallenge(
         level = level,
         title = title.readIn(reader),
         language = language,
-        code = code,
+        code = brief?.readIn(reader) ?: code,
         issue = issue?.readIn(reader),
         rubric = rubric.map { it.readIn(reader) },
     )

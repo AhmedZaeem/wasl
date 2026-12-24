@@ -47,7 +47,7 @@ Where the code differs from the plan, or where the reason is not visible in the 
 ## Screens
 
 - **The hold is timed by frames, not by an animation.** Turning animations off in Android would otherwise make a hold as short as a tap.
-- **A card that leaves the screen is declined.** That includes the activity being recreated, so rotating the phone with a card open declines it.
+- **A card that leaves the screen is declined.** Rotating the phone does not count: the card opens again if the app keeps its `CardDesk` in a `ViewModel`.
 - **The covered-touch filter is on the whole sheet**, because Compose has no filter for one button.
 - **`onRetry` is only a callback.** The app decides what to send again. Sending the same question shows it twice.
 - **A declined call is a `ToolFinished` with no `ToolStarted`.** The chat shows it as a row, so the text before and after it stays apart.
@@ -71,6 +71,11 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`change_plan` takes only a skill and level that exist in the pack.**
 - **A finished challenge starts over when it is opened on another day.** Its results stay.
 - **Wasl changed once for LGTM:** `ChatController` takes the messages of an earlier chat, so a talk can go on after a restart.
+- **The demo app has no internet permission.** Its manifest removes the one the library adds.
+- **Rubric points you have not covered stay hidden until you finish.** The app shows only how many there are, because the titles give the answer away.
+- **The code is always left to right**, in Arabic too. The line numbers stay in place when the code scrolls sideways.
+- **From 840 dp the code and the talk are side by side.** Below that they are two tabs.
+- **After Android kills the app,** the challenge, picked lines, unsent text and messages come back. Hint and result cards in the talk do not, and an open approval card is lost, which means not approved.
 
 ## Browser sheet
 
