@@ -56,6 +56,7 @@ internal fun pageServer(files: (String) -> PageFile?, events: LoopbackEvents): P
 internal class LocalTabBrowser(
     private val tab: SheetBrowser,
     private val scope: CoroutineScope,
+    private val hearsPage: () -> Boolean = { false },
     private val serve: (LoopbackEvents) -> PageServer,
 ) : SheetBrowser {
     private inner class Server : LoopbackEvents {
@@ -64,16 +65,25 @@ internal class LocalTabBrowser(
 
         override fun opened() = tell {
             loss?.cancel()
+            isPageThere = true
             it.channelReady()
         }
 
         override fun message(text: String) = tell { it.message(text, null) }
 
+        override fun visible(isVisible: Boolean) = tell {
+            if (hearsPage()) it.navigated(if (isVisible) SheetEvent.SHOWN else SheetEvent.HIDDEN)
+        }
+
         override fun closed() = tell {
             loss?.cancel()
             loss = scope.launch {
                 delay(RECONNECT_MS)
-                tell { events -> events.disconnected() }
+                tell { events ->
+                    isPageThere = false
+                    if (hearsPage()) events.navigated(SheetEvent.HIDDEN)
+                    events.disconnected()
+                }
             }
         }
 
@@ -89,6 +99,9 @@ internal class LocalTabBrowser(
 
     private var server: Server? = null
     private var listener: SheetEvents? = null
+
+    var isPageThere = false
+        private set
 
     val origin: String? get() = server?.pages?.origin
     val address: String get() = checkNotNull(server).pages.let { "${it.origin}/#wasl=${it.token}" }
@@ -113,6 +126,7 @@ internal class LocalTabBrowser(
     private fun stopServer() {
         server?.close()
         server = null
+        isPageThere = false
     }
 
     private companion object {

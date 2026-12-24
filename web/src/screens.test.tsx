@@ -60,6 +60,24 @@ test('the home page sends a linked visitor back to the app', async () => {
   const root = await show(<HomeScreen client={client} locale="ar" />);
 
   expect(root.textContent).toContain('تم، ارجع للتطبيق.');
+  expect(root.querySelector('a')).toBeNull();
+});
+
+test('the way back shows once an account is linked, and never replaces the page', async () => {
+  const client = new AiConnect();
+  const back = 'wasl-return://dev.wasl.lgtm/back';
+  const waiting = await show(<HomeScreen client={client} locale="ar" returnTo={back} />);
+  expect(waiting.querySelector(`a[href="${back}"]`)).toBeNull();
+  vi.spyOn(client, 'state', 'get').mockReturnValue({
+    status: 'connected', providerName: 'ChatGPT', model: 'm', session: { providerId: 'p', model: 'm', chat: vi.fn() },
+  });
+
+  const root = await show(<HomeScreen client={client} locale="ar" returnTo={back} />);
+
+  const link = root.querySelector<HTMLAnchorElement>(`a[href="${back}"]`);
+  expect(link?.textContent).toBe('ارجع للتطبيق');
+  expect(link?.target).toBe('_blank');
+  expect(link?.rel).toBe('noopener');
 });
 
 test.each([

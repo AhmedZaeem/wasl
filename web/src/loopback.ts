@@ -2,7 +2,9 @@ import type { WaslPort } from './host.ts';
 
 const PREFIX = '#wasl=';
 const STORAGE_KEY = 'wasl.token';
+const APP_KEY = 'wasl.app';
 const TOKEN = /^[\w-]{22}$/;
+const APP = /^[a-z]\w*(\.[a-z]\w*)+$/i;
 const RETRY_MS = 1000;
 const MAX_TRIES = 5;
 const REPLACED = 4001;
@@ -26,13 +28,21 @@ const encoder = new TextEncoder();
 
 export function takeToken(): string | null {
   if (location.hash.startsWith(PREFIX)) {
-    const token = location.hash.slice(PREFIX.length);
+    const [token = '', app = ''] = location.hash.slice(PREFIX.length).split('&app=');
     history.replaceState(null, '', location.pathname);
     if (TOKEN.test(token)) {
       sessionStorage.setItem(STORAGE_KEY, token);
+      if (APP.test(app)) {
+        sessionStorage.setItem(APP_KEY, app);
+      }
     }
   }
   return sessionStorage.getItem(STORAGE_KEY);
+}
+
+export function returnAddress(): string | null {
+  const app = sessionStorage.getItem(APP_KEY);
+  return app && `wasl-return://${app}/back`;
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -72,6 +82,7 @@ export function keepConnected(open: () => WebSocket, { token, host }: Secret, us
     let next: string | null = null;
     let isProven = false;
     let isClosed = false;
+    const tellVisibility = (): void => socket.send(document.visibilityState === 'visible' ? 'shown' : 'hidden');
 
     const prove = async (answer: string): Promise<void> => {
       const proofs = await proofsFor(answer, nonce, { token: current, host });
@@ -99,6 +110,8 @@ export function keepConnected(open: () => WebSocket, { token, host }: Secret, us
       isProven = true;
       hasMet = true;
       tries = 0;
+      tellVisibility();
+      document.addEventListener('visibilitychange', tellVisibility);
       if (isBack) {
         user.resume(port);
       } else {
@@ -119,6 +132,7 @@ export function keepConnected(open: () => WebSocket, { token, host }: Secret, us
     });
     socket.addEventListener('close', (event) => {
       isClosed = true;
+      document.removeEventListener('visibilitychange', tellVisibility);
       if (isProven) {
         user.lost();
       } else {

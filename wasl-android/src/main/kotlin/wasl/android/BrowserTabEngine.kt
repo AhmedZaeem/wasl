@@ -56,16 +56,25 @@ public class BrowserTabEngine private constructor(
         launch = { intent -> host?.launcher?.launch(intent) },
         intentFor = { browser, session -> tabIntent(address(), browser, session).keepingAwake(context) },
     )
+    private val wallet = WalletBrowser(
+        context = context.applicationContext,
+        launch = ::startFromScreen,
+        address = { walletAddress(address(), context.packageName) },
+    )
+    private val route = if (site == null && chosen == null) WalletFirst(wallet, browser) else null
     private val local: LocalTabBrowser? = if (site == null) {
         val pages = LocalPages(context.applicationContext.assets)
-        LocalTabBrowser(browser, scope) { events -> pageServer(pages, events) }
+        LocalTabBrowser(route ?: browser, scope, { inWallet }) { events -> pageServer(pages, events) }
     } else {
         null
     }
+    private val inWallet: Boolean get() = route?.isWallet == true
     private val app = object : TabApp {
         override val isInFront: StateFlow<Boolean> = inFront
+        override val pageSleeps: Boolean get() = !inWallet
 
         override fun showTab(): Boolean {
+            if (inWallet) return wallet.show(isPageThere = local?.isPageThere == true)
             val activity = host?.activity ?: return false
             val tab = browser.again() ?: return false
             val address = address().toUri().buildUpon().fragment("wasl-${++shows}").build()
@@ -150,6 +159,12 @@ public class BrowserTabEngine private constructor(
         channel.finished()
         local?.close()
         scope.cancel()
+    }
+
+    private fun startFromScreen(intent: Intent): Boolean {
+        val activity = host?.activity ?: return false
+        activity.startActivity(intent)
+        return true
     }
 
     private fun address(): String = site?.url ?: checkNotNull(local).address
