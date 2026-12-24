@@ -725,4 +725,53 @@ class TabChannelTest {
         assertEquals(1, tab.tabShows)
         assertEquals(1, tab.asks)
     }
+
+    @Test
+    fun coming_back_to_the_app_pings_a_page_in_the_wallet_once() = runTest {
+        val tab = Tab(this)
+        tab.sleeps = false
+        tab.connected()
+        tab.browser.posted.clear()
+
+        tab.isAppInFront.value = true
+        advanceTimeBy(60_000)
+
+        assertEquals(listOf<String?>("ping"), tab.browser.posted.map { it.text("type") })
+
+        tab.isAppInFront.value = false
+        runCurrent()
+        tab.isAppInFront.value = true
+        runCurrent()
+
+        assertEquals(2, tab.browser.posted.size)
+    }
+
+    @Test
+    fun coming_back_changes_nothing_when_the_page_is_silent_or_its_socket_is_away() = runTest {
+        for (isAway in listOf(false, true)) {
+            val tab = Tab(this)
+            tab.sleeps = false
+            tab.connected()
+            tab.browser.isAwake = false
+            tab.browser.takesMessages = !isAway
+
+            tab.isAppInFront.value = true
+            advanceTimeBy(60_000)
+
+            assertIs<EngineState.Ready>(tab.state)
+            assertEquals(0, tab.tabShows)
+        }
+    }
+
+    @Test
+    fun coming_back_does_not_ping_a_browser_tab() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.browser.posted.clear()
+
+        tab.isAppInFront.value = true
+        advanceTimeBy(60_000)
+
+        assertEquals(emptyList(), tab.browser.posted)
+    }
 }

@@ -41,6 +41,24 @@ The phone's default browser is Brave 1.101.68, so `SheetActivity` opened `https:
 | Landscape | Brave leaves 37 dp above the tab. The state is `sheet_not_partial` until the phone is upright |
 | Closing with X or Back | The sheet is `Closed` |
 
+### The page in TensorPass
+
+realme 12 Pro 5G (RMX3842), Android 16, realme UI 7.0, TensorPass 0.2.5 from Google Play, Brave 1.101.68, 2026-12-24. `TabActivity` in `:spike` served the page on `127.0.0.1`. The user approved in the wallet and on the card. The builds differed during the day: some had test links on the page or logged the type of each message.
+
+| Tried | Result |
+| --- | --- |
+| The local page in Brave, then Approve in the wallet | **Failed.** TensorPass crashed with a `NullPointerException` after each approval. An https page in Brave had the same crash, which is [issue 1245](https://github.com/tensorpass/aiconnect/issues/1245) |
+| The local page in TensorPass's own browser | Pass. It linked with no crash in five runs |
+| A question right after the link | Pass. The card, the tool and the answer went through |
+| An approval within 8 s | Pass. The app came forward by itself |
+| An approval after 50 s or more | The phone froze the app about 10 s after the wallet covered it. The app did not come forward by itself |
+| Back by hand after a slow approval | **Failed once.** The app stayed at `Loading` and the reason was not found. Not tried again yet |
+| Back with a link on the page after a slow approval | Pass, twice. The app came forward at once and was `Ready` after 2.4 s and 9 s. The wallet's side had been sending again at growing intervals, up to 13 s, while the app was frozen |
+| A question after 4 min hidden | Pass. The page did not answer until the wallet was shown for about 1.3 s. The page was the same and got the question once |
+| A new start of the app | The wallet asked for approval again |
+
+The ping on coming back and the final button were added after these runs.
+
 ## Emulator
 
 Pixel_10_Pro_XL image, x86_64, Android 17 (API 37.1), WebView 159.0.8154.107, 2026-12-24, origin `https://wasl.example`, `:spike` debug build. B4, B5, B6 and B10 to B16 were not run.
@@ -111,6 +129,8 @@ To run it again: `adb shell am start -n wasl.spike/.TabProbeActivity`, then read
 | The app killed while the tab was hidden | The page said it had ended once it was shown, and its storage was empty |
 | The token in system output | `WindowManager` still writes the first address to logcat, and `dumpsys activity` shows it. Opened again after the first proof, that address did not connect, and the first tab kept its connection. The token was not in our log, the notifications or the app's files |
 | The tab closed by hand, then Connect | Pass. A new tab opened on a new port |
+
+The return link was opened with `adb shell am start` on the same emulator. With the app behind the home screen, its running task came forward. With the app stopped, its launcher screen opened. No entry for `ReturnActivity` was left in recents.
 
 Android 17 also has a `USE_LOOPBACK_INTERFACE` permission. This image enforces it only for apps that target a higher SDK than 37, so `:spike` does not declare it. Chrome does. Check it again before raising the target SDK. The app only serves cleartext, so its network security config needs no change.
 

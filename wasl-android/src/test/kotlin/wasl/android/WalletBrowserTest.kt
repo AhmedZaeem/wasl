@@ -108,6 +108,14 @@ class WalletBrowserTest {
     }
 
     @Test
+    fun `the page in the wallet learns which app to go back to`() {
+        val address = walletAddress(ADDRESS, "my_app.Name")
+
+        assertEquals("$ADDRESS&app=my_app.Name", address)
+        assertEquals(address, walletIntent(address).data?.getQueryParameter("url"))
+    }
+
+    @Test
     fun `the wallet opens the page and is taken as linked`() {
         installWallet()
 
