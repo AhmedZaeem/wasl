@@ -28,6 +28,7 @@ public object WaslStrings {
         "channel_lost" -> R.string.wasl_failure_channel_lost
         "page_failed" -> R.string.wasl_failure_page_failed
         "tab_closed" -> R.string.wasl_failure_tab_closed
+        "engine_restarted" -> R.string.wasl_failure_engine_restarted
         "page_silent" -> R.string.wasl_failure_page_silent
         else -> R.string.wasl_failure_other
     }

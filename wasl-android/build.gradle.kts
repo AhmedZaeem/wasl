@@ -7,7 +7,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-abstract class BundleWebEngine : DefaultTask() {
+abstract class BundleWebPage : DefaultTask() {
+    @get:Input
+    abstract val page: Property<String>
+
+    @get:Input
+    abstract val folder: Property<String>
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
@@ -32,22 +38,27 @@ abstract class BundleWebEngine : DefaultTask() {
         }
         exec.exec {
             workingDir = web.asFile
-            commandLine("npm", "run", "build:engine")
+            commandLine("npm", "run", "build:${page.get()}")
         }
         files.sync {
-            from(web.dir("dist/engine"))
-            into(assets.dir("wasl"))
+            from(web.dir("dist/${page.get()}"))
+            into(assets.dir(folder.get()))
         }
     }
 }
 
 val web = rootProject.layout.projectDirectory.dir("web")
 
-val bundleWebEngine = tasks.register<BundleWebEngine>("bundleWebEngine") {
+fun bundle(name: String, script: String, into: String) = tasks.register<BundleWebPage>(name) {
+    page.set(script)
+    folder.set(into)
     webDir.set(web)
     sources.from(web.dir("src"), web.dir("pages"), web.dir("scripts"), web.file("package-lock.json"))
-    assets.set(layout.buildDirectory.dir("generated/webEngine"))
+    assets.set(layout.buildDirectory.dir("generated/$name"))
 }
+
+val bundleWebEngine = bundle("bundleWebEngine", script = "engine", into = "wasl")
+val bundleLocalPage = bundle("bundleLocalPage", script = "local", into = "wasl-local")
 
 android {
     namespace = "wasl.android"
@@ -84,7 +95,8 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(bundleWebEngine, BundleWebEngine::assets)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleWebEngine, BundleWebPage::assets)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleLocalPage, BundleWebPage::assets)
     }
 }
 
