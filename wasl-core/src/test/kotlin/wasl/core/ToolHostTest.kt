@@ -28,6 +28,20 @@ class ToolHostTest {
     }
 
     @Test
+    fun the_tools_can_change_between_calls() = runTest {
+        var offered = listOf<NativeTool>(read)
+        val changing = ToolHost(GrantStore({ 0 }), MemoryReceiptStore(), approver) { offered }
+        assertEquals(listOf("read_note"), changing.specs().map { it.name })
+
+        offered = listOf(write)
+
+        assertEquals(listOf("write_note"), changing.specs().map { it.name })
+        assertError("unknown_tool", changing.call(callOf("read_note")))
+        assertTrue(changing.authorize(callOf("write_note")))
+        assertIs<ToolResult.Ok>(changing.call(callOf("write_note")))
+    }
+
+    @Test
     fun write_without_grant_returns_not_approved_and_writes_nothing() = runTest {
         assertError("not_approved", host.call(callOf("write_note")))
         assertTrue(write.written.isEmpty())

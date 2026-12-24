@@ -188,6 +188,21 @@ class ChatControllerTest {
     }
 
     @Test
+    fun retry_drops_the_broken_answer_and_shows_the_question_once() = runTest {
+        val controller = controller()
+        start(controller)
+        emit(TurnEvent.Text("half an ans"), TurnEvent.Failed("answer_interrupted", "cut"))
+
+        controller.retry(request)
+        runCurrent()
+        emit(TurnEvent.Text("whole"), TurnEvent.Done(listOf(ChatMessage.Assistant("whole"))))
+
+        assertEquals(listOf(ChatItem.User("hi"), ChatItem.Assistant("whole")), controller.ui.value.items)
+        assertNull(controller.ui.value.failure)
+        assertEquals(2, controller.ui.value.transcript.size)
+    }
+
+    @Test
     fun late_end_of_a_finished_turn_leaves_the_next_one_alone() = runTest {
         val controller = controller()
         start(controller)

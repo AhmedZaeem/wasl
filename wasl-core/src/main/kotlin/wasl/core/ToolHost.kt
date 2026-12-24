@@ -23,21 +23,26 @@ public object ToolErrors {
 }
 
 public class ToolHost(
-    tools: List<NativeTool>,
     private val grants: GrantStore,
     private val receipts: ReceiptStore,
     private val approver: Approver,
+    private val tools: () -> List<NativeTool>,
 ) {
-    private val toolsByName = tools.associateBy { it.spec.name }
-
-    init {
-        require(toolsByName.size == tools.size) { "Two tools share one name" }
+    public constructor(
+        tools: List<NativeTool>,
+        grants: GrantStore,
+        receipts: ReceiptStore,
+        approver: Approver,
+    ) : this(grants, receipts, approver, { tools }) {
+        specs()
     }
 
-    public fun specs(): List<ToolSpec> = toolsByName.values.map { it.spec }
+    public fun specs(): List<ToolSpec> = tools().map { it.spec }.also { specs ->
+        require(specs.distinctBy { it.name }.size == specs.size) { "Two tools share one name" }
+    }
 
     public suspend fun authorize(call: ToolCall): Boolean {
-        val tool = toolsByName[call.name] ?: return true
+        val tool = toolNamed(call.name) ?: return true
         if (tool.spec.effect == Effect.READ) {
             return approver.ask(call, genericCard(tool.spec, call))
         }
@@ -55,7 +60,7 @@ public class ToolHost(
     }
 
     public suspend fun call(call: ToolCall): ToolResult {
-        val tool = toolsByName[call.name] ?: return ToolErrors.unknownTool(call.name)
+        val tool = toolNamed(call.name) ?: return ToolErrors.unknownTool(call.name)
         if (tool.spec.effect == Effect.READ) {
             return run(tool, call)
         }
@@ -71,9 +76,11 @@ public class ToolHost(
     }
 
     internal suspend fun needsAuthorization(call: ToolCall): Boolean {
-        val tool = toolsByName[call.name] ?: return false
+        val tool = toolNamed(call.name) ?: return false
         return tool.spec.effect != Effect.READ && receipts.find(call) == null
     }
+
+    private fun toolNamed(name: String): NativeTool? = tools().find { it.spec.name == name }
 
     private suspend fun run(tool: NativeTool, call: ToolCall): ToolResult = try {
         ToolResult.Ok(tool.run(call.args).toString())
