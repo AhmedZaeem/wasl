@@ -15,8 +15,8 @@ public data class WaslConfig(
     internal val host: String get() = origin.removePrefix("https://")
     internal val callback: String get() = origin + pagePath
 
-    private companion object {
-        const val NAME = "[A-Za-z0-9_-][A-Za-z0-9._-]*"
+    internal companion object {
+        private const val NAME = "[A-Za-z0-9_-][A-Za-z0-9._-]*"
         val ORIGIN = Regex("https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
         val PATH = Regex("(/$NAME)+")
     }

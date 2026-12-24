@@ -17,6 +17,11 @@
     <string name="wasl_failure_sign_in_cancelled">أُلغي تسجيل الدخول.</string>
     <string name="wasl_failure_sign_in_lost">لم يكتمل تسجيل الدخول. حاول مرة أخرى.</string>
     <string name="wasl_failure_sign_in_failed">فشل تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="wasl_failure_browser_missing">لا يوجد متصفح على هذا الهاتف يفتح المحادثة. ثبّت Chrome.</string>
+    <string name="wasl_failure_sheet_not_partial">لا تترك المحادثة مكانًا للتطبيق. أمسك الهاتف عموديًا أو أغلق وضع تقسيم الشاشة أو استخدم Chrome.</string>
+    <string name="wasl_failure_site_not_linked">صفحة المحادثة غير مرتبطة بهذا التطبيق.</string>
+    <string name="wasl_failure_channel_lost">انقطع اتصال المحادثة بالتطبيق. أغلقها وافتحها من جديد.</string>
+    <string name="wasl_failure_page_failed">لم تُحمَّل صفحة المحادثة. تحقق من اتصالك.</string>
     <string name="wasl_failure_other">حدث خطأ. حاول مرة أخرى.</string>
 
     <string name="wasl_you_said">أنت: %1$s</string>
