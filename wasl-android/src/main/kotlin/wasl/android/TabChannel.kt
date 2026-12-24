@@ -28,6 +28,7 @@ import wasl.core.TurnRequest
 
 internal interface TabApp {
     val isInFront: StateFlow<Boolean>
+    val pageSleeps: Boolean get() = true
 
     fun showTab(): Boolean
 
@@ -179,7 +180,9 @@ internal class TabChannel(
     }
 
     private suspend fun isAwake(): Boolean =
-        !isSilent && now() - hiddenAt < LONG_HIDE_MS && engine.pageAnswers(QUICK_PING_MS)
+        !isSilent && !hasSleptLong() && engine.pageAnswers(QUICK_PING_MS)
+
+    private fun hasSleptLong(): Boolean = app.pageSleeps && now() - hiddenAt >= LONG_HIDE_MS
 
     private suspend fun firstAnswer(): String? {
         var answers = 0

@@ -87,6 +87,7 @@ class TabChannelTest {
         val isAppInFront = MutableStateFlow(false)
         var tabShows = 0
         var appShows = 0
+        var sleeps = true
         var onShow: () -> Unit = { appears() }
         val channel = TabChannel(
             origin = ORIGIN,
@@ -98,6 +99,7 @@ class TabChannelTest {
             onRejected = {},
             app = object : TabApp {
                 override val isInFront = isAppInFront
+                override val pageSleeps get() = sleeps
 
                 override fun showTab(): Boolean {
                     tabShows++
@@ -691,5 +693,36 @@ class TabChannelTest {
         assertEquals(1, tab.asks)
         assertEquals(before + 1, tab.appShows)
         assertEquals(emptyList(), tab.events)
+    }
+
+    @Test
+    fun a_page_that_does_not_sleep_is_asked_without_showing_it() = runTest {
+        val tab = Tab(this)
+        tab.sleeps = false
+        tab.connected()
+        tab.hide()
+        advanceTimeBy(180_000)
+
+        tab.ask()
+        advanceTimeBy(1_000)
+
+        assertEquals(0, tab.tabShows)
+        assertEquals(1, tab.asks)
+    }
+
+    @Test
+    fun a_page_that_should_not_sleep_is_still_shown_when_it_is_silent() = runTest {
+        val tab = Tab(this)
+        tab.sleeps = false
+        tab.connected()
+        tab.hide()
+        tab.browser.isAwake = false
+        advanceTimeBy(180_000)
+
+        tab.ask()
+        advanceTimeBy(5_000)
+
+        assertEquals(1, tab.tabShows)
+        assertEquals(1, tab.asks)
     }
 }
