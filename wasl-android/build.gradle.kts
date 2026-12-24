@@ -51,6 +51,7 @@ val bundleWebEngine = tasks.register<BundleWebEngine>("bundleWebEngine") {
 
 android {
     namespace = "wasl.android"
+    resourcePrefix = "wasl_"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -59,6 +60,7 @@ android {
 
     defaultConfig {
         minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
@@ -98,10 +100,12 @@ dependencies {
     api(project(":wasl-core"))
     api(platform(libs.compose.bom))
     api(libs.compose.foundation)
+    api(libs.compose.material3)
     api(libs.activity.compose)
     implementation(libs.coroutines.android)
     implementation(libs.webkit)
     implementation(libs.browser)
+    implementation(libs.tink.android)
     implementation(libs.lifecycle.runtime.compose)
 
     testImplementation(libs.kotlin.test.junit4)
@@ -109,5 +113,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.compose.ui.test.junit4)
+
+    androidTestImplementation(libs.kotlin.test.junit4)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
     debugImplementation(libs.compose.ui.test.manifest)
 }
