@@ -526,4 +526,17 @@ class TabChannelTest {
         assertIs<EngineState.SigningIn>(tab.state)
         assertEquals(0, tab.tabShows)
     }
+
+    @Test
+    fun an_origin_with_a_closing_slash_is_the_same_site_and_a_longer_one_is_not() = runTest {
+        for ((from, inits) in mapOf("$ORIGIN/" to 1, "$ORIGIN//" to 0, "$ORIGIN.example/" to 0, "$ORIGIN/a" to 0)) {
+            val tab = Tab(this)
+            tab.loaded()
+            tab.channel.channelReady()
+
+            tab.send("""{"v":1,"type":"ready","sdk":"0.1.26","webview":"159"}""", from = from)
+
+            assertEquals(inits, tab.browser.posted.size, from)
+        }
+    }
 }
