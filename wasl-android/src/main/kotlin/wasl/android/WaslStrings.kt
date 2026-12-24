@@ -22,6 +22,11 @@ public object WaslStrings {
         "sign_in_cancelled" -> R.string.wasl_failure_sign_in_cancelled
         "sign_in_lost" -> R.string.wasl_failure_sign_in_lost
         "sign_in_failed" -> R.string.wasl_failure_sign_in_failed
+        "browser_missing" -> R.string.wasl_failure_browser_missing
+        "sheet_not_partial" -> R.string.wasl_failure_sheet_not_partial
+        "site_not_linked" -> R.string.wasl_failure_site_not_linked
+        "channel_lost" -> R.string.wasl_failure_channel_lost
+        "page_failed" -> R.string.wasl_failure_page_failed
         else -> R.string.wasl_failure_other
     }
 }

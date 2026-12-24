@@ -19,9 +19,12 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -63,6 +66,7 @@ class ApprovalSheetTest {
     private val desk = CardDesk()
     private val answers = mutableListOf<Pair<OpenCard, Boolean>>()
     private var isShown by mutableStateOf(true)
+    private var covered = 0.dp
 
     private fun ask(irreversible: Boolean = false, title: String = "Change the note"): Deferred<Boolean> {
         val card = ApprovalCard(title, listOf(CardRow("Text", "old text", "new text")), irreversible)
@@ -74,10 +78,10 @@ class ApprovalSheetTest {
             val card by desk.open.collectAsState()
             MaterialTheme {
                 if (isShown) {
-                    ApprovalSheet(card) { shown, approved ->
+                    ApprovalSheet(card, { shown, approved ->
                         answers += shown to approved
                         desk.answer(shown, approved)
-                    }
+                    }, bottomCover = covered)
                 }
             }
         }
@@ -119,6 +123,17 @@ class ApprovalSheetTest {
 
         assertTrue(answer.getCompleted())
         assertSame(card, answers.single().first)
+    }
+
+    @Test
+    fun `the buttons stay above a covered bottom`() {
+        covered = 200.dp
+        ask()
+        show()
+
+        val bottom = rule.onNodeWithText("Decline").assertIsDisplayed().getUnclippedBoundsInRoot().bottom
+        val screen = rule.onAllNodes(isRoot()).onLast().getUnclippedBoundsInRoot().bottom
+        assertTrue(bottom <= screen - 200.dp, "$bottom of $screen")
     }
 
     @Test

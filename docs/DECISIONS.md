@@ -71,3 +71,12 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`change_plan` takes only a skill and level that exist in the pack.**
 - **A finished challenge starts over when it is opened on another day.** Its results stay.
 - **Wasl changed once for LGTM:** `ChatController` takes the messages of an earlier chat, so a talk can go on after a restart.
+
+## Browser sheet
+
+- **`BrowserSheet` outlives the activity.** Keep it in a `ViewModel` and call `attach` in each `onCreate`. The tab stays open through a rotation.
+- **The channel needs three things:** the site is linked, the page has loaded, and the tab leaves room for the app. Chrome drops the channel on each new page, so it is asked for again after each load.
+- **Approval cards move up by `coveredHeight`.** The tab is above the app's window, so a card at the bottom would be hidden under it.
+- **There is no way to ask a browser if it supports partial tabs.** A tab that hides the app for a second without being hidden itself, or that reports less than 240 dp above it, ends in `sheet_not_partial`.
+- **Leaving the app closes the session.** Coming back starts a new channel, and calls from before it are refused.
+- **If Android stops the app, an open tab stays without a channel.** The user closes it and opens the sheet again.
