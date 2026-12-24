@@ -242,6 +242,21 @@ class ChatPaneTest {
     }
 
     @Test
+    fun `an app can draw the answers its own way`() {
+        val controller = ChatController(live, scope)
+        rule.setContent {
+            MaterialTheme {
+                ChatPane(controller, { _, _ -> }, {}, assistantContent = { Text("mine: $it") })
+            }
+        }
+        controller.ask("hello")
+        emit(TurnEvent.Text("Good morning"))
+
+        rule.onNodeWithText("mine: Good morning").assertIsDisplayed()
+        rule.onNodeWithContentDescription("You: hello").assertIsDisplayed()
+    }
+
+    @Test
     fun `new text is followed at the bottom and left alone after scrolling up`() {
         val controller = ChatController(live, scope)
         show(controller)

@@ -159,7 +159,7 @@ public class ReviewDesk(
 
     private fun String.plain(): String = lowercase().split(SPACES).filter { it.isNotEmpty() }.joinToString(" ")
 
-    private fun packOf(progress: Progress): ChallengePack = builtIn + progress.own.map { it.toChallenge() }
+    public fun packOf(progress: Progress): ChallengePack = builtIn + progress.own.map { it.toChallenge() }
 
     private fun planIn(progress: Progress): WeekPlan = progress.plan
         ?.takeIf { plan -> today() in plan.days.first().date..plan.days.last().date }

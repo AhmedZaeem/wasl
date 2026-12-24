@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import lgtm.core.Challenge
 import lgtm.core.Grader
+import lgtm.core.Hints
 import lgtm.core.ReviewState
 
 @Composable
@@ -37,6 +38,7 @@ internal fun CodeTask(
     why: String,
     onWhy: (String) -> Unit,
     onCheck: () -> Unit,
+    onHint: () -> Unit,
     onOpenAnswer: () -> Unit,
     onTalk: (() -> Unit)?,
 ) {
@@ -47,10 +49,11 @@ internal fun CodeTask(
         answer = challenge.issue?.lines?.takeIf { isFinished },
         onTap = onTap.takeIf { !isFinished },
     )
+    challenge.issue?.hints?.take(state.hints)?.forEach { HintCard(it) }
     if (isFinished) {
         Result(challenge, state, onOpenAnswer, onTalk)
     } else {
-        Search(state, picked, why, onWhy, onCheck, onOpenAnswer)
+        Search(state, picked, why, onWhy, onCheck, onHint, onOpenAnswer)
     }
 }
 
@@ -61,6 +64,7 @@ private fun Search(
     why: String,
     onWhy: (String) -> Unit,
     onCheck: () -> Unit,
+    onHint: () -> Unit,
     onOpenAnswer: () -> Unit,
 ) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
@@ -87,6 +91,11 @@ private fun Search(
     OutlinedTextField(why, onWhy, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.why)) })
     Button(onCheck, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = picked != null) {
         Text(stringResource(R.string.check))
+    }
+    if (state.hints < Hints.MAX) {
+        OutlinedButton(onHint, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.take_hint, "$HINT_COST"))
+        }
     }
     TextButton({ isAsking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(R.string.give_up))

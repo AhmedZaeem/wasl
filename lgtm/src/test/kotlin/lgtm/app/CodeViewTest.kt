@@ -15,6 +15,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -24,6 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import lgtm.core.Note
+import lgtm.core.Weight
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -122,5 +125,20 @@ class CodeViewTest {
 
         rule.onNodeWithTag(lineTag(3)).assertHasNoClickAction().assertIsSelected()
         rule.onNodeWithTag(lineTag(1)).assertHasNoClickAction()
+    }
+
+    @Test
+    fun `a note sits under its last line and the numbers go on`() {
+        rule.setContent {
+            MaterialTheme {
+                NotedCode(listOf("a", "b", "c", "d"), listOf(Note(2, 3, Weight.MUST, "Leak", "Nothing closes it")))
+            }
+        }
+
+        val note = rule.onNodeWithText("Leak").getUnclippedBoundsInRoot()
+        assertTrue(rule.onNodeWithTag(lineTag(3)).getUnclippedBoundsInRoot().bottom <= note.top)
+        assertTrue(rule.onNodeWithTag(lineTag(4)).getUnclippedBoundsInRoot().top >= note.bottom)
+        rule.onNodeWithTag(lineTag(2)).assertIsSelected()
+        rule.onNodeWithTag(lineTag(4)).assertIsNotSelected()
     }
 }

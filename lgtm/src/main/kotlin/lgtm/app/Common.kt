@@ -57,3 +57,7 @@ internal fun linesText(lines: IntRange): String = if (lines.first == lines.last)
 @Composable
 internal fun weekday(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern("EEEE", LocalConfiguration.current.locales[0]))
+
+@Composable
+internal fun shortDate(date: LocalDate): String =
+    date.format(DateTimeFormatter.ofPattern("d MMMM", LocalConfiguration.current.locales[0]))

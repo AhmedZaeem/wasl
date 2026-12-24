@@ -45,10 +45,13 @@ internal fun DesignTask(challenge: Challenge, state: ReviewState, onFinish: () -
         ResultPanel(
             stringResource(R.string.points_found, found, all),
             Grader.designScore(state.points.size, challenge.rubric.size),
-        ) {}
+        ) {
+            Text(stringResource(R.string.ai_score), style = MaterialTheme.typography.bodyMedium)
+        }
     } else {
         Quiet(stringResource(R.string.design_how))
         Heading(stringResource(R.string.points_found, found, all))
+        if (state.answer.isNotEmpty()) Written(state.answer)
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         challenge.rubric
@@ -74,6 +77,14 @@ internal fun DesignTask(challenge: Challenge, state: ReviewState, onFinish: () -
             onYes = onFinish,
             onClose = { isAsking = false },
         )
+    }
+}
+
+@Composable
+private fun Written(answer: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.your_answer), style = MaterialTheme.typography.labelLarge)
+        Quiet(answer)
     }
 }
 

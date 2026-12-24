@@ -144,6 +144,16 @@ class WalletBrowserTest {
     }
 
     @Test
+    fun `an app with the wallet's name is not the wallet`() {
+        assertFalse(WalletApp.isInstalled(context))
+
+        installWallet()
+
+        assertFalse(WalletApp.isInstalled(context))
+        assertEquals("https://play.google.com/store/apps/details?id=app.tensorpass.aiwallet", WalletApp.STORE_PAGE)
+    }
+
+    @Test
     fun `a wallet that takes no links gets nothing`() {
         installWallet(takesLinks = false)
 
