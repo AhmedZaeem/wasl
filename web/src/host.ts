@@ -117,6 +117,8 @@ export class HostLink implements Host {
       return;
     } else if (message.type === 'reply') {
       this.settle(message);
+    } else if (message.type === 'ping') {
+      this.post('pong', { id: message.id });
     } else {
       this.handlers.forEach((handler) => handler(message));
     }
