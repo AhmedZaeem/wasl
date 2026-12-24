@@ -36,6 +36,13 @@ class ChallengePackTest {
     }
 
     @Test
+    fun the_design_brief_is_translated() {
+        val arabic = ChallengePack.builtIn(Language.AR).find("offline-comments").code
+
+        assertTrue(arabic.lines().all { line -> line.any { it in '\u0600'..'\u06FF' } }, arabic)
+    }
+
+    @Test
     fun no_links_in_code() {
         pack.challenges.forEach { assertFalse("://" in it.code, it.id) }
     }

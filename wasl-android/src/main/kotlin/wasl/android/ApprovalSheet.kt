@@ -1,6 +1,7 @@
 package wasl.android
 
 import android.view.View
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -91,8 +92,9 @@ private fun Sheet(card: OpenCard, bottomCover: Dp, onAnswer: (OpenCard, Boolean)
         delay(ARM_MS)
         isArmed = true
     }
+    val activity = LocalActivity.current
     DisposableEffect(Unit) {
-        onDispose { answer(false) }
+        onDispose { if (activity?.isChangingConfigurations != true) answer(false) }
     }
     ModalBottomSheet(
         onDismissRequest = { answer(false) },

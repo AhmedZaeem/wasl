@@ -86,6 +86,18 @@ class DemoTest {
     }
 
     @Test
+    fun the_arabic_plan_card_starts_in_arabic() = runTest {
+        val table = Table(this, ChallengePack.builtIn(Language.AR).find("page-offset"), Language.AR)
+        table.desk.plan()
+
+        table.session.send(table.engine.offer().last())
+        runCurrent()
+
+        val title = assertNotNull(table.session.chat.ui.value.card).card.title
+        assertTrue(title.first() in '\u0600'..'\u06FF', title)
+    }
+
+    @Test
     fun a_question_the_demo_does_not_know_gets_an_honest_answer() = runTest {
         val table = Table(this, ChallengePack.builtIn().find("page-offset"), Language.EN)
 

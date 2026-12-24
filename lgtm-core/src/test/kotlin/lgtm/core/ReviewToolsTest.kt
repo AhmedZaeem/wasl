@@ -145,6 +145,19 @@ class ReviewToolsTest {
         assertEquals(listOf("mark_point", "change_plan"), reviewTools(DESIGN, desk).map { it.spec.name })
     }
 
+    @Test
+    fun the_plan_card_reads_in_the_users_language() = runTest {
+        val args = Json.parseToJsonElement(change("2026-12-24")).jsonObject
+        val rows = Language.entries.associateWith { language ->
+            reviewTools(review, desk, language).last().preview(args).rows.single()
+        }
+
+        assertEquals("Thursday, 24 December", rows.getValue(Language.EN).label)
+        assertEquals("sql, level 3", rows.getValue(Language.EN).after)
+        assertTrue(rows.getValue(Language.AR).label.startsWith("الخميس"))
+        assertEquals("مستوى 3، sql", rows.getValue(Language.AR).after)
+    }
+
     private fun change(day: String, skill: String = "sql", level: Int = 3) =
         """{"changes":[{"day":"$day","skill":"$skill","level":$level}],"reason":"More SQL"}"""
 
@@ -164,7 +177,7 @@ class ReviewToolsTest {
         assertEquals(2, cards.size)
         assertEquals("More SQL", cards.last().title)
         val row: CardRow = cards.last().rows.single()
-        assertEquals("2026-12-24", row.label)
+        assertEquals("Thursday, 24 December", row.label)
         assertEquals("sql, level 3", row.after)
     }
 
