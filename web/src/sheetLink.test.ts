@@ -2,12 +2,11 @@ import type { WalletHost } from '@tensorpass/aiconnect';
 import { expect, test } from 'vitest';
 import { FakeClient, FakeSession } from '../test/fakeClient.ts';
 import { FakePort, settle } from '../test/fakePort.ts';
-import { appOrigins } from './appOrigins.ts';
 import { SheetLink } from './sheetLink.ts';
 
 const LOOK = { name: 'look', description: 'Reads', inputSchema: { type: 'object' } };
-const ORIGIN = 'android-app://wasl.example/app.lgtm';
-const ORIGINS = appOrigins('wasl.example', ['app.azma', 'app.lgtm']);
+const HOST = 'wasl.example';
+const APP = 'android-app://wasl.example';
 
 class SheetClient extends FakeClient {
   walletHost: WalletHost | null = null;
@@ -18,9 +17,9 @@ const offer = (origin: string, ...ports: FakePort[]): MessageEvent => (
 );
 
 const open = (client = new SheetClient()): { client: SheetClient; link: SheetLink; port: FakePort } => {
-  const link = new SheetLink(client, ORIGINS);
+  const link = new SheetLink(client, HOST);
   const port = new FakePort();
-  link.accept(offer(ORIGIN, port));
+  link.accept(offer(APP, port));
   return { client, link, port };
 };
 
@@ -40,9 +39,9 @@ test('hands over the first init and answers it with the state', async () => {
 });
 
 test.each([
-  'https://evil.example', 'https://wasl.example', 'android-app://wasl.example/app.evil', 'android-app://evil.example/app.lgtm',
+  'https://evil.example', 'https://wasl.example', 'android-app://evil.example', 'android-app://wasl.example.evil', 'null',
 ])('ignores a port from %s', async (origin) => {
-  const link = new SheetLink(new SheetClient(), ORIGINS);
+  const link = new SheetLink(new SheetClient(), HOST);
   const port = new FakePort();
 
   link.accept(offer(origin, port));
@@ -54,9 +53,9 @@ test.each([
 });
 
 test('ignores a message without a port', () => {
-  const link = new SheetLink(new SheetClient(), ORIGINS);
+  const link = new SheetLink(new SheetClient(), HOST);
 
-  expect(() => link.accept(offer(ORIGIN))).not.toThrow();
+  expect(() => link.accept(offer(APP))).not.toThrow();
 });
 
 test('says which wallet answers when the state changes', () => {
@@ -73,7 +72,7 @@ test('says which wallet answers when the state changes', () => {
 
 test('keeps quiet about a state change while no app is linked', () => {
   const client = new SheetClient();
-  void new SheetLink(client, ORIGINS);
+  void new SheetLink(client, HOST);
 
   expect(() => client.change({ status: 'checking' })).not.toThrow();
 });
@@ -113,7 +112,7 @@ test('declined_sheet_call_tells_model', async () => {
 });
 
 test('fails a tool call while no app is linked', async () => {
-  const link = new SheetLink(new SheetClient(), ORIGINS);
+  const link = new SheetLink(new SheetClient(), HOST);
 
   await expect(link.tools.callTool('look', {}, { callId: 'c1' })).rejects.toThrow('channel_lost');
 });
@@ -125,7 +124,7 @@ test('links again to a new port, with its tools', async () => {
 
   const next = new FakePort();
   next.epoch = 'e2';
-  link.accept(offer(ORIGIN, next));
+  link.accept(offer(APP, next));
   await expect(waiting).rejects.toThrow('channel_lost');
   next.receive('init', { tools: [LOOK, { ...LOOK, name: 'tidy' }] });
 
