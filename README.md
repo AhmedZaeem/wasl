@@ -83,7 +83,7 @@ A daily code challenge. The app shows a short piece of code, you tap the lines w
 
 <img src="docs/images/lgtm-code-en.png" width="270" alt="Kotlin code with two lines picked"> <img src="docs/images/lgtm-coach-ar-dark.png" width="270" alt="The coach in Arabic, in the dark theme"> <img src="docs/images/lgtm-today-en.png" width="270" alt="Today's challenge and the week plan">
 
-The challenges, hints and scores work offline. The talk, the coach and the review need the TensorPass app. LGTM opens its page there and you approve it once for each start of the app. It asks for the model `openrouter/free`.
+The challenges, hints and scores work offline. The talk, the coach and the review need the TensorPass app. LGTM opens its page there and you approve it once for each start of the app. The wallet picks the account and the model.
 
 What you write, your results and the open code then go to the AI provider you chose in the wallet. Everything else stays in one file on the phone, and Settings can delete it.
 
