@@ -69,6 +69,11 @@ public class ChatController(
         state.update { it.copy(isAnswering = false) }
     }
 
+    public fun replace(history: List<ChatMessage>) {
+        stop()
+        state.update { it.copy(items = history.flatMap(::itemsOf), transcript = history, failure = null) }
+    }
+
     public fun answerCard(card: OpenCard, approved: Boolean) {
         desk.answer(card, approved)
     }

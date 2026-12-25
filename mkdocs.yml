@@ -1,0 +1,73 @@
+site_name: Wasl
+site_description: Add an AI chat to an Android app. Each user answers with their own account.
+docs_dir: docs
+site_dir: build/site
+use_directory_urls: false
+theme:
+  name: material
+  font: false
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.indexes
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Dark
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Light
+plugins:
+  - search
+  - offline
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Home: index.md
+  - Get started:
+      - Installation: installation.md
+      - Quickstart: quickstart.md
+      - "Tutorial: an expense list": tutorial.md
+  - Guides:
+      - Chat screens: guides/chat.md
+      - Tools: guides/tools.md
+      - Approvals: guides/approvals.md
+      - Connection: guides/connection.md
+      - Demo mode and tests: guides/demo-and-testing.md
+      - XML layouts and Java: guides/views.md
+      - Other ways to answer: guides/engines.md
+  - Reference:
+      - reference/index.md
+      - Wasl and its settings: reference/wasl.md
+      - Tools: reference/tools.md
+      - Screens: reference/ui.md
+      - Engines: reference/engines.md
+      - Error codes: errors.md
+  - More:
+      - How Wasl works: how-it-works.md
+      - Troubleshooting: troubleshooting.md
+      - Security: SECURITY.md
+      - What has been tested: TESTED.md
+      - Phone checks: SPIKE.md
+      - Decisions: DECISIONS.md
+      - Changelog: changelog.md

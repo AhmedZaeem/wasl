@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +46,7 @@ public class BrowserTabEngine private constructor(
     private class Host(val activity: ComponentActivity, val launcher: ActivityResultLauncher<Intent>)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val resultKey = "wasl_tab_${engines.incrementAndGet()}"
     private var host: Host? = null
     private val inFront = MutableStateFlow(false)
     private var shows = 0
@@ -107,9 +109,11 @@ public class BrowserTabEngine private constructor(
     public val isTabVisible: StateFlow<Boolean> get() = channel.isVisible
 
     public fun attach(activity: ComponentActivity) {
-        val launcher = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            channel.finished()
-        }
+        if (host?.activity === activity) return
+        val launcher = activity.activityResultRegistry.register(
+            resultKey,
+            ActivityResultContracts.StartActivityForResult(),
+        ) { channel.finished() }
         val attached = Host(activity, launcher)
         host = attached
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -122,13 +126,14 @@ public class BrowserTabEngine private constructor(
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                launcher.unregister()
                 if (host === attached) host = null
             }
         })
     }
 
     public fun open() {
-        checkNotNull(host) { "Call attach in onCreate first" }
+        checkNotNull(host) { "Call attach with the activity first" }
         channel.open()
     }
 
@@ -170,6 +175,8 @@ public class BrowserTabEngine private constructor(
     private fun address(): String = site?.url ?: checkNotNull(local).address
 
     public companion object {
+        private val engines = AtomicInteger()
+
         public fun local(
             context: Context,
             config: EngineConfig,
