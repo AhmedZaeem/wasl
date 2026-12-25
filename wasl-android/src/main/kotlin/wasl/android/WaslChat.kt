@@ -59,12 +59,13 @@ public fun WaslChat(
     val isConnected = connection is WaslConnection.Connected
     BoxWithConstraints(modifier) {
         val shortest = (SHORTEST * LocalDensity.current.fontScale).dp
+        val height = max(maxHeight, shortest)
         Box(Modifier.verticalScroll(rememberScrollState())) {
             ChatPane(
                 controller = wasl.controller,
                 toolContent = toolContent,
                 composer = composer,
-                modifier = Modifier.height(max(maxHeight, shortest)),
+                modifier = Modifier.height(height),
                 onRetry = if (isConnected) wasl::retry else null,
                 assistantContent = assistantContent,
                 footer = {

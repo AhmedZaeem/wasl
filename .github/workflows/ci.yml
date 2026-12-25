@@ -21,6 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - run: tools/no-comments.sh
+      - run: python3 tools/check-docs.py
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
