@@ -37,6 +37,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".AccountActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".HelpActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

@@ -12,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -188,4 +189,13 @@ fun FullScreenChatPreview() {
 @Composable
 fun ShortChat(wasl: Wasl) {
     WaslChat(wasl, Modifier.height(320.dp))
+}
+
+@Composable
+fun AskField(onAsk: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    Column {
+        TextField(text, { text = it })
+        Button({ onAsk(text) }) { Text("Ask") }
+    }
 }
