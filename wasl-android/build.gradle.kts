@@ -112,6 +112,17 @@ publishing {
     publications {
         register<MavenPublication>("release") {
             afterEvaluate { from(components["release"]) }
+            pom {
+                name = "wasl-android"
+                description = "Compose chat screens and tools over TensorPass AI Connect"
+                url = "https://github.com/AhmedZaeem/wasl"
+                licenses {
+                    license {
+                        name = "Apache-2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                    }
+                }
+            }
         }
     }
     repositories {

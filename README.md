@@ -122,3 +122,7 @@ The app grades lines without a network. The model does not get the answer key un
 ## Rules for the code
 
 Tests come first, and code has no comments. `tools/no-comments.sh` checks the second rule in CI. Reasons live in [DECISIONS.md](docs/DECISIONS.md), and the threat model in [SECURITY.md](docs/SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE), the same as AI Connect. The LGTM app also carries the JetBrains Mono font, which is under the [SIL Open Font License](lgtm/src/main/assets/fonts/JetBrainsMono-OFL.txt).

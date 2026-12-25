@@ -49,6 +49,12 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: web
       - run: ./gradlew :wasl-android:testDebugUnitTest :samples:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug :wasl-android:publishReleasePublicationToFolderRepository :wasl-core:publishReleasePublicationToFolderRepository :lgtm:assembleRelease
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: maven
+          path: build/repo
+          if-no-files-found: error
+          retention-days: 7
 
   web:
     runs-on: ubuntu-24.04
