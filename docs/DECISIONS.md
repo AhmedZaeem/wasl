@@ -134,3 +134,11 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **An open approval card stops the silence check.** After the decision, a sleeping tab is shown again, and only then is the reply sent.
 - **The wallet shows `127.0.0.1`, not the app's name.** Your own domain is clearer to the user.
 - **No free answers or TensorPass plan without a site key,** the same as on a hosted page.
+
+## LGTM's code field
+
+- **The field for pasted code asks for a password keyboard, and the text stays visible.** Microsoft SwiftKey on a realme 12 Pro 5G wrote `Fun` for `fun` with capitals and corrections turned off. It did the same with the visible password and URI types, and when the app answered that no capitals are needed. Only the password type kept the code exact. While the field is empty, the keyboard shows a Passwords button.
+
+## Where the build gets its libraries
+
+- **Google's mirror of Maven Central comes before Maven Central.** Central answered CI with 429, too many requests, and the android job failed on a Robolectric file. The mirror serves the same files. Central stays in the list for anything the mirror does not have yet.
