@@ -3,11 +3,25 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
+    `maven-publish`
 }
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+    withSourcesJar()
+}
+
+publishing {
+    publications {
+        register<MavenPublication>("release") { from(components["java"]) }
+    }
+    repositories {
+        maven {
+            name = "folder"
+            url = uri(rootProject.layout.buildDirectory.dir("repo"))
+        }
+    }
 }
 
 kotlin {
