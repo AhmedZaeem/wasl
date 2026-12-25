@@ -21,7 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 
 public data class EngineConfig(
-    val model: String,
+    val model: String = "openrouter/free",
     val siteKey: String? = null,
     val linkHosts: List<String> = emptyList(),
 )
