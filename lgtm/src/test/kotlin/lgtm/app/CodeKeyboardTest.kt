@@ -1,6 +1,7 @@
 package lgtm.app
 
 import android.text.InputType
+import android.text.TextUtils
 import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
@@ -17,11 +18,14 @@ class CodeKeyboardTest {
         val view = View(ApplicationProvider.getApplicationContext())
         val editor = EditorInfo()
 
-        CodeInput { attributes ->
+        val connection = CodeInput { attributes ->
             attributes.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            attributes.initialCapsMode = TextUtils.CAP_MODE_SENTENCES
             BaseInputConnection(view, true)
         }.createInputConnection(editor)
 
         assertEquals(CODE_INPUT_TYPE, editor.inputType)
+        assertEquals(0, editor.initialCapsMode)
+        assertEquals(0, connection.getCursorCapsMode(TextUtils.CAP_MODE_SENTENCES))
     }
 }
