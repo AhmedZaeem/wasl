@@ -59,7 +59,7 @@ realme 12 Pro 5G (RMX3842), Android 16, realme UI 7.0, TensorPass 0.2.5 from Goo
 | A question after 4 min hidden | Pass. The page did not answer until the wallet was shown for about 1.3 s. The page was the same and got the question once |
 | A new start of the app | The wallet asked for approval again |
 | LGTM 0.2: link, a hint and a question to the coach | Pass. Answers after about 11 s and 6 s |
-| LGTM 0.2: an answer that needed about 21 s | **Failed once** with `page_silent`, then passed on a second try. A page that sleeps during an answer is now shown and the answer goes on. That fix has not been on the phone yet |
+| LGTM 0.2: an answer that needed about 21 s | **Failed once** with `page_silent`, then passed on a second try. A page that sleeps during an answer is now shown and the answer goes on. On 25 December an answer of 28 s passed that way |
 
 The two rows with the ping are from the final build, commit `34d6361`. The other rows are from builds without the ping.
 

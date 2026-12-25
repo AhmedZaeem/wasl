@@ -25,7 +25,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
@@ -68,7 +67,7 @@ private fun Words(spans: List<Span>, style: TextStyle, modifier: Modifier = Modi
         for (span in spans) {
             val look = SpanStyle(
                 fontWeight = if (span.isBold) FontWeight.Bold else null,
-                fontFamily = if (span.isCode) FontFamily.Monospace else null,
+                fontFamily = if (span.isCode) CodeFont else null,
                 background = if (span.isCode) back else SpanStyle().background,
             )
             withStyle(look) { append(span.text) }
@@ -90,7 +89,7 @@ private fun Code(text: String) {
                 .padding(12.dp),
             softWrap = false,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = CodeFont,
                 textDirection = TextDirection.Ltr,
             ),
         )
