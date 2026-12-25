@@ -28,7 +28,7 @@ You need JDK 17 or newer, Node 22.18 or newer, and the Android SDK with platform
 
 The library is now in `~/.m2/repository/dev/wasl`. Only this step needs Node. The page is packed inside the library, so your projects do not need it.
 
-If you received Wasl as a zip file, it is already built. Skip this part, unpack the file, and use its `maven` folder in place of `mavenLocal()` below:
+To skip the build, download `wasl-0.1.0.zip` from the [releases page](https://github.com/AhmedZaeem/wasl/releases). Unpack it and use its `maven` folder in place of `mavenLocal()` below:
 
 ```kotlin title="settings.gradle.kts"
 maven(url = "/home/you/wasl-0.1.0/maven")

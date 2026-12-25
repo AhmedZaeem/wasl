@@ -15,7 +15,20 @@ java {
 
 publishing {
     publications {
-        register<MavenPublication>("release") { from(components["java"]) }
+        register<MavenPublication>("release") {
+            from(components["java"])
+            pom {
+                name = "wasl-core"
+                description = "Tools, approvals and chat state for Wasl, without Android code"
+                url = "https://github.com/AhmedZaeem/wasl"
+                licenses {
+                    license {
+                        name = "Apache-2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                    }
+                }
+            }
+        }
     }
     repositories {
         maven {
