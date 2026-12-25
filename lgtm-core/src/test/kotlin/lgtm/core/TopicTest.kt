@@ -60,6 +60,19 @@ class TopicTest {
     }
 
     @Test
+    fun the_coach_knows_which_challenges_still_exist() = runTest {
+        store.update { it.copy(own = listOf(OWN)) }
+        assertTrue("- \"${OWN.title}\" (${OWN.skill}, level ${OWN.level})" in coach.instructions(store.read()))
+
+        desk.remove(desk.pack.find(OWN.id))
+
+        val text = coach.instructions(store.read())
+        assertFalse(OWN.title in text)
+        assertTrue("- \"a\" (kotlin, level ${review.level})" in text)
+        assertTrue("A challenge that is not in this list was deleted" in text)
+    }
+
+    @Test
     fun the_coach_keeps_its_own_talk() {
         val talk = listOf(ChatMessage.User("hi"))
 

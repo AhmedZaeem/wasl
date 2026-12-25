@@ -357,6 +357,7 @@ class LgtmAppTest {
         waitForText("Needs changes")
         rule.onNodeWithText("Must change").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("The file stays open").assertExists()
+        rule.onNodeWithText("Nothing closes file").assertExists()
         rule.onNodeWithText("Line 2").assertExists()
         assertEquals("", model?.codeDraft)
         assertEquals("Review this code", link.asked.single().userText)
@@ -686,7 +687,7 @@ class LgtmAppTest {
 
     private companion object {
         const val CODE = "fun read(path: String): String {\n    val file = File(path).bufferedReader()\n    return file.readText()\n}"
-        const val REVIEW = """{"verdict":"changes","summary":"One leak","notes":[{"quote":"val file = File(path).bufferedReader()","weight":"must","title":"The file stays open","why":"Nothing closes it"}]}"""
+        const val REVIEW = """{"verdict":"changes","summary":"One leak","notes":[{"quote":"val file = File(path).bufferedReader()","weight":"must","title":"The `file` stays open","why":"Nothing closes `file`"}]}"""
         const val GOOD = """{"verdict":"lgtm","summary":"Clear and short","notes":[]}"""
         const val WRITTEN = """{"title":"The last item","skill":"kotlin","level":1,"language":"kotlin","code":"fun last(items: List<Int>): Int {\n    val index = items.size\n    return items[index]\n}","problem_lines":"    val index = items.size","problem":"The index is one too far","why":"Indexes start at zero","hints":["Try a list of one item","What is the last index?"]}"""
         val SNIPPET = Snippet("code-1", CODE, LocalDate.of(2026, 12, 23))
