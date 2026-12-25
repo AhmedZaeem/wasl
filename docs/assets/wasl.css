@@ -1,0 +1,312 @@
+@font-face {
+  font-family: "Readex Pro";
+  font-weight: 160 700;
+  font-display: swap;
+  src: url("fonts/readex-pro-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  --md-text-font: "Readex Pro";
+  --md-code-font: "JetBrains Mono";
+  --wasl-green: #0a5c43;
+  --wasl-saffron: #ffc53d;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--wasl-green);
+  --md-primary-fg-color--light: #1b7a5c;
+  --md-primary-fg-color--dark: #074431;
+  --md-primary-bg-color: #fff;
+  --md-primary-bg-color--light: #cfe6dc;
+  --md-accent-fg-color: #0b7a57;
+  --md-accent-fg-color--transparent: #0b7a571a;
+  --md-default-bg-color: #fff;
+  --md-default-fg-color: #14231d;
+  --md-default-fg-color--light: #4a5f56;
+  --md-default-fg-color--lighter: #b9c8c1;
+  --md-default-fg-color--lightest: #e0e9e5;
+  --md-code-bg-color: #edf4f1;
+  --md-code-fg-color: #1a2e26;
+  --md-typeset-a-color: #08694b;
+  --md-footer-bg-color: #074431;
+  --md-footer-bg-color--dark: #05352682;
+  --md-code-hl-keyword-color: #8a2f6b;
+  --md-code-hl-string-color: #7a4b00;
+  --md-code-hl-function-color: #0c5a86;
+  --md-code-hl-number-color: #a13a16;
+  --md-code-hl-constant-color: #8a2f6b;
+  --md-code-hl-comment-color: #566b62;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: var(--wasl-green);
+  --md-primary-fg-color--light: #1b7a5c;
+  --md-primary-fg-color--dark: #074431;
+  --md-primary-bg-color: #fff;
+  --md-primary-bg-color--light: #cfe6dc;
+  --md-accent-fg-color: #ffd268;
+  --md-accent-fg-color--transparent: #ffd2681f;
+  --md-default-bg-color: #0f1915;
+  --md-default-fg-color: #e3ece8;
+  --md-default-fg-color--light: #a5b8af;
+  --md-default-fg-color--lighter: #4b5f56;
+  --md-default-fg-color--lightest: #26352e;
+  --md-code-bg-color: #17251f;
+  --md-code-fg-color: #dbe7e1;
+  --md-typeset-a-color: #7fd6b2;
+  --md-footer-bg-color: #0a120f;
+  --md-footer-bg-color--dark: #0a120f;
+  --md-code-hl-keyword-color: #f0a3d0;
+  --md-code-hl-string-color: #f2c877;
+  --md-code-hl-function-color: #8fcdf5;
+  --md-code-hl-number-color: #ffae8a;
+  --md-code-hl-constant-color: #f0a3d0;
+  --md-code-hl-comment-color: #93a79d;
+}
+
+::selection {
+  background: var(--wasl-saffron);
+  color: #14231d;
+}
+
+:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 3px;
+}
+
+.md-header :focus-visible,
+.md-tabs :focus-visible {
+  outline-color: var(--wasl-saffron);
+}
+
+.md-header--shadow {
+  box-shadow: none;
+}
+
+.md-header__title {
+  font-weight: 600;
+}
+
+.md-tabs__link {
+  opacity: 1;
+  color: var(--md-primary-bg-color--light);
+  font-size: .75rem;
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__link:hover {
+  color: #fff;
+}
+
+.md-tabs__item--active {
+  box-shadow: inset 0 -3px var(--wasl-saffron);
+}
+
+.md-nav {
+  font-size: .72rem;
+}
+
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--md-typeset-a-color);
+  font-weight: 600;
+}
+
+.md-typeset {
+  font-size: .8rem;
+  line-height: 1.65;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  color: var(--md-default-fg-color);
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.md-typeset h1 {
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 1.2rem;
+}
+
+.md-typeset h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin: 2.6rem 0 .8rem;
+}
+
+.md-typeset h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1.9rem 0 .5rem;
+}
+
+.md-typeset p,
+.md-typeset li {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.md-typeset a:not(.headerlink):not(.md-button) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: .2em;
+}
+
+.md-typeset a:hover {
+  text-decoration-color: currentColor;
+}
+
+.md-typeset pre > code {
+  border-radius: 8px;
+  font-size: .72rem;
+  line-height: 1.6;
+  padding: .9rem 1.1rem;
+}
+
+.md-typeset :not(pre) > code {
+  border-radius: 4px;
+  padding: .1em .35em;
+}
+
+.md-typeset .highlight > .filename {
+  background: var(--md-default-fg-color--lightest);
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  font-weight: 500;
+}
+
+.md-typeset .highlight > .filename + pre > code {
+  border-radius: 0 0 8px 8px;
+}
+
+.md-typeset table:not([class]) {
+  border: 0;
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset table:not([class]) th {
+  border-bottom: 2px solid var(--md-default-fg-color--lighter);
+  font-weight: 600;
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-typeset .admonition {
+  background: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: .76rem;
+}
+
+.md-typeset .admonition-title {
+  background: none;
+  font-weight: 600;
+}
+
+.md-typeset img {
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 18px;
+}
+
+.md-typeset .lead {
+  align-items: start;
+  display: grid;
+  gap: 2.4rem;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+}
+
+.md-typeset .lead figure {
+  margin: 0;
+  width: 100%;
+}
+
+.md-typeset .lead figcaption {
+  font-style: normal;
+  margin: .5rem 0 0;
+  max-width: none;
+  text-align: left;
+}
+
+.md-typeset .lead > div > :first-child {
+  margin-top: 0;
+}
+
+.md-typeset .lead img {
+  display: block;
+}
+
+.md-typeset td:first-child code {
+  word-break: normal;
+}
+
+@media (min-width: 76.25em) {
+  .md-container:has(.lead) .md-sidebar--primary {
+    display: none;
+  }
+
+  .md-container:has(.lead) .md-content__inner {
+    margin-left: .6rem;
+  }
+}
+
+@media (max-width: 47em) {
+  .md-typeset .lead {
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .md-typeset .lead figure {
+    max-width: 14rem;
+  }
+}
+
+@media print {
+  .md-typeset .lead {
+    display: block;
+  }
+}
+
+.md-typeset .lead > div > p:last-child a {
+  border: 1px solid var(--md-typeset-a-color);
+  border-radius: 8px;
+  display: inline-block;
+  font-weight: 600;
+  margin-right: .4rem;
+  padding: .5em 1.2em;
+  text-decoration: none;
+}
+
+.md-typeset .lead > div > p:last-child a:first-child {
+  background: var(--wasl-green);
+  border-color: var(--wasl-green);
+  color: #fff;
+}
+
+.md-typeset .lead > div > p:last-child a:hover {
+  background: var(--md-default-fg-color--lightest);
+}
+
+.md-typeset .lead > div > p:last-child a:first-child:hover {
+  background: #074431;
+}
+
+.md-footer,
+.md-footer-meta {
+  --md-footer-fg-color--light: #d5f0e4;
+  --md-footer-fg-color--lighter: #bfe8d5;
+}

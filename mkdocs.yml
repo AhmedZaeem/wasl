@@ -1,40 +1,60 @@
 site_name: Wasl
+site_url: https://ahmedzaeem.github.io/wasl/
 site_description: Add an AI chat to an Android app. Each user answers with their own account.
+site_author: AhmedZaeem
+copyright: Apache License 2.0. Not made or endorsed by TensorPass.
+repo_url: https://github.com/AhmedZaeem/wasl
+repo_name: AhmedZaeem/wasl
+edit_uri: ""
 docs_dir: docs
 site_dir: build/site
 use_directory_urls: false
 theme:
   name: material
   font: false
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
   features:
     - content.code.copy
     - navigation.footer
     - navigation.indexes
-    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.tracking
     - navigation.top
     - search.highlight
+    - search.suggest
+    - toc.follow
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: teal
-      accent: teal
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
-        name: Dark
+        name: Use the dark theme
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: teal
-      accent: teal
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
-        name: Light
+        name: Use the light theme
+extra_css:
+  - assets/wasl.css
 plugins:
   - search
-  - offline
+  - offline:
+      enabled: !ENV [WASL_DOCS_OFFLINE, false]
 markdown_extensions:
   - admonition
+  - attr_list
+  - md_in_html
   - tables
   - toc:
+      title: On this page
       permalink: true
   - pymdownx.highlight
   - pymdownx.superfences:
@@ -42,12 +62,16 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+validation:
+  links:
+    anchors: warn
 nav:
   - Home: index.md
   - Get started:
       - Installation: installation.md
       - Quickstart: quickstart.md
       - "Tutorial: an expense list": tutorial.md
+      - Troubleshooting: troubleshooting.md
   - Guides:
       - Chat screens: guides/chat.md
       - Tools: guides/tools.md
@@ -56,6 +80,7 @@ nav:
       - Demo mode and tests: guides/demo-and-testing.md
       - XML layouts and Java: guides/views.md
       - Other ways to answer: guides/engines.md
+      - How Wasl works: how-it-works.md
   - Reference:
       - reference/index.md
       - Wasl and its settings: reference/wasl.md
@@ -63,11 +88,9 @@ nav:
       - Screens: reference/ui.md
       - Engines: reference/engines.md
       - Error codes: errors.md
-  - More:
-      - How Wasl works: how-it-works.md
-      - Troubleshooting: troubleshooting.md
-      - Security: SECURITY.md
+  - Project:
+      - Changelog: changelog.md
       - What has been tested: TESTED.md
+      - Security: SECURITY.md
       - Phone checks: SPIKE.md
       - Decisions: DECISIONS.md
-      - Changelog: changelog.md
