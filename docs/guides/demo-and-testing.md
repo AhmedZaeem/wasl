@@ -84,7 +84,7 @@ fun the_card_shows_the_old_and_the_new_amount() = runTest {
     )
 
     assertEquals("Change Coffee", card.title)
-    assertEquals(listOf(CardRow("Amount", "3.5", "4.0")), card.rows)
+    assertEquals(listOf(CardRow("Amount", "3.5", "4")), card.rows)
 }
 ```
 

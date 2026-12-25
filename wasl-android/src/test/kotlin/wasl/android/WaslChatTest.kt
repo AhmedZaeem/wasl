@@ -120,7 +120,7 @@ class WaslChatTest {
         rule.onNodeWithText("Send").assertIsEnabled().performClick()
 
         rule.onNodeWithText("Hello").assertIsDisplayed()
-        rule.onNodeWithContentDescription("AI: **Hi** there").assertIsDisplayed()
+        rule.onNodeWithContentDescription("AI: Hi there").assertIsDisplayed()
     }
 
     @Test

@@ -37,8 +37,8 @@ import wasl.core.markdownOf
 
 @Composable
 public fun MarkdownText(text: String, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.wasl_ai_said, text)
     val blocks = remember(text) { markdownOf(text) }
+    val label = stringResource(R.string.wasl_ai_said, blocks.joinToString("\n", transform = ::spoken))
     SelectionContainer {
         Column(
             modifier.widthIn(max = 640.dp).semantics(mergeDescendants = true) { contentDescription = label },
@@ -59,6 +59,15 @@ public fun MarkdownText(text: String, modifier: Modifier = Modifier) {
         }
     }
 }
+
+private fun spoken(block: MarkdownBlock): String = when (block) {
+    is MarkdownBlock.Code -> block.text
+    is MarkdownBlock.Heading -> spoken(block.spans)
+    is MarkdownBlock.Paragraph -> spoken(block.spans)
+    is MarkdownBlock.Item -> "${block.mark} ${spoken(block.spans)}"
+}
+
+private fun spoken(spans: List<MarkdownSpan>): String = spans.joinToString("") { it.text }
 
 @Composable
 private fun Words(spans: List<MarkdownSpan>, style: TextStyle, modifier: Modifier = Modifier) {

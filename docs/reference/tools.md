@@ -49,7 +49,7 @@ Throws `IllegalArgumentException` for a bad name, two parameters with one name, 
 | `row(label, value)` | Adds a value |
 | `change(label, before, after)` | Adds an old and a new value |
 
-Values are written with `toString()`. Format amounts and dates yourself.
+A `Double` is written without needless zeros, so 12.0 becomes "12". Other values are written with `toString()`. Format currencies and dates yourself.
 
 ## toolError
 

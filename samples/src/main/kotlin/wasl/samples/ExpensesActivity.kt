@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import java.text.NumberFormat
 import kotlinx.serialization.json.put
 import wasl.android.WaslChat
 import wasl.android.WaslScreen
@@ -82,7 +83,7 @@ fun ExpensesScreen(wasl: Wasl, expenses: ExpenseList) {
         Column(modifier) {
             for (expense in items) {
                 Text(
-                    "${expense.name}: ${expense.amount}",
+                    "${expense.name}: ${NumberFormat.getInstance().format(expense.amount)}",
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
