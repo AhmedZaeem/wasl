@@ -50,11 +50,11 @@ public class CardBuilder internal constructor(public var title: String, public v
     internal val rows = mutableListOf<CardRow>()
 
     public fun row(label: String, value: Any?) {
-        rows += CardRow(label, null, value.toString())
+        rows += CardRow(label, null, shown(value))
     }
 
     public fun change(label: String, before: Any?, after: Any?) {
-        rows += CardRow(label, before.toString(), after.toString())
+        rows += CardRow(label, shown(before), shown(after))
     }
 }
 
@@ -269,12 +269,14 @@ private class BuiltTool(
             when (val value = args[param]) {
                 null -> Unit
                 is List<*> -> row(param.label, value.joinToString("\n"))
-                is Double -> row(param.label, value.toBigDecimal().stripTrailingZeros().toPlainString())
                 else -> row(param.label, value)
             }
         }
     }
 }
+
+private fun shown(value: Any?): String =
+    if (value is Double && value.isFinite()) value.toBigDecimal().stripTrailingZeros().toPlainString() else value.toString()
 
 private fun badArgs(message: String): Nothing = throw ToolInputError("bad_args", message)
 

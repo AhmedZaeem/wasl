@@ -72,7 +72,9 @@ tool("add_expense", "Adds one expense to the user's list.") {
 
 `args[name]` is a `String` and `args[amount]` is a `Double`. If the model sends a negative amount or an unknown category, Wasl refuses the call and tells the model why. The model can correct itself, and the user never sees a card with bad values.
 
-You did not write a card, so Wasl lists the three values on one.
+You did not write a card, so Wasl lists the three values on one:
+
+<img src="images/expenses-card.png" width="270" alt="A card titled Add expense, with a name, an amount and a category">
 
 ## 4. Show what changes
 
@@ -112,7 +114,9 @@ fun deleteExpense(expenses: ExpenseList): NativeTool =
     }
 ```
 
-With `irreversible = true` the user has to hold the button for a second and a half.
+With `irreversible = true` the user has to hold the button for a second and a half:
+
+<img src="images/expenses-delete.png" width="270" alt="A card titled Delete Coffee, with the button Hold to approve">
 
 The last two tools are functions of their own, so register them at the end of `expenseTools`:
 
@@ -148,7 +152,7 @@ fun ExpensesScreen(wasl: Wasl, expenses: ExpenseList) {
         Column(modifier) {
             for (expense in items) {
                 Text(
-                    "${expense.name}: ${expense.amount}",
+                    "${expense.name}: ${NumberFormat.getInstance().format(expense.amount)}",
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -166,7 +170,9 @@ fun ExpensesScreen(wasl: Wasl, expenses: ExpenseList) {
 
 `collectAsStateWithLifecycle` comes from `androidx.lifecycle:lifecycle-runtime-compose`.
 
-Show `ExpensesScreen(model.wasl, model.expenses)` from your activity, as in the [quickstart](quickstart.md). Connect, then write "I paid 12 for lunch". A card opens. Tap **Approve**, and the new row appears in the list.
+Show `ExpensesScreen(model.wasl, model.expenses)` from your activity, as in the [quickstart](quickstart.md). Connect, then write "I paid 12 for lunch". A card opens. Tap **Approve**, and the new row appears in the list:
+
+<img src="images/expenses-added.png" width="270" alt="Lunch in the list, with the answer under it">
 
 ## 8. Test it without an account
 

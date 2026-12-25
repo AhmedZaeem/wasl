@@ -11,6 +11,8 @@ WaslScreen(wasl, title = "Trip helper")
 
 This is a whole chat screen. Each user answers with the AI account in their TensorPass app, so your app needs no API key and no server. You can give the AI [tools](docs/guides/tools.md) written in Kotlin. A tool that changes something runs only after the user approves it on a card drawn by your app.
 
+<img src="docs/images/expenses-card.png" width="270" alt="A card that asks to add an expense"> <img src="docs/images/expenses-added.png" width="270" alt="The expense in the list, with the chat under it"> <img src="docs/images/expenses-delete.png" width="270" alt="A card that asks to hold before a deletion">
+
 ## Documentation
 
 - [Installation](docs/installation.md) and [quickstart](docs/quickstart.md)

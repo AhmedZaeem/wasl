@@ -87,6 +87,22 @@ class ToolBuilderTest {
     }
 
     @Test
+    fun a_card_writes_numbers_without_needless_zeros() = runTest {
+        val price = tool("set_price", "Sets a price.") {
+            card {
+                change("Price", 3.50, 12.0)
+                row("Large", 12_000_000.0)
+            }
+            run { }
+        }
+
+        assertEquals(
+            listOf(CardRow("Price", "3.5", "12"), CardRow("Large", null, "12000000")),
+            price.preview(json("{}")).rows,
+        )
+    }
+
+    @Test
     fun a_custom_card_replaces_the_default_one() = runTest {
         val rename = tool("rename", "Renames the list.") {
             irreversible = true

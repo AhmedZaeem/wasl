@@ -42,6 +42,10 @@ class QuickstartActivity : ComponentActivity() {
 
 ## Run it
 
+On a phone without TensorPass, the button leads to Google Play:
+
+<img src="images/quickstart-connect.png" width="270" alt="The chat with a card that offers TensorPass">
+
 1. Start the app on the phone and tap **Connect TensorPass**. TensorPass opens a page of your app.
 2. Approve the connection there.
 3. Go back to your app. It often comes back by itself, and the page has a **Back to the app** button for when it does not.
