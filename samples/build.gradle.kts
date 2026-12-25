@@ -53,6 +53,7 @@ kotlin {
 
 dependencies {
     implementation(project(":wasl-android"))
+    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.lifecycle.runtime.compose)
 
     testImplementation(libs.kotlin.test.junit4)
