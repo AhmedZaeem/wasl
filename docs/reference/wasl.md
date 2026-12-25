@@ -87,7 +87,7 @@ The receiver of the `configure` block.
 | `sentQuestions: Int` | 10 | How many earlier questions go to the model, with their answers. 0 or more |
 | `keptQuestions: Int` | 50 | How many questions a saved chat keeps. 1 or more |
 | `approvalTimeout: Duration` | 10 minutes | How long a card waits before it counts as declined |
-| `allowedLinkHosts: List<String>` | Empty | Hosts that an answer may link to, such as `"example.com"`. Subdomains count. Links that your tools returned are always allowed |
+| `allowedLinkHosts: List<String>` | Empty | Hosts that an answer may link to, such as `"example.com"`. See [Links in answers](../guides/chat.md#let-answers-link-to-websites) |
 | `store: ChatStore?` | The file named in `saveAs` | Where the chat is kept |
 | `onStoreError: (Exception) -> Unit` | Does nothing | Called when `store` throws. The chat goes on |
 | `receipts: ReceiptStore` | In memory | [Remembers finished calls](../guides/approvals.md#tools-that-finished-are-not-run-twice) |

@@ -98,6 +98,18 @@ The file is `wasl/trips.json` in the app's [no-backup folder](https://developer.
 
 `wasl.clear()` empties the chat and deletes the file.
 
+## Let answers link to websites
+
+An instruction hidden in some text could make a model write a link that carries the user's data away. The TensorPass SDK therefore stops an answer that contains an unexpected address, and the chat shows the error `guard_stopped`.
+
+An answer may contain:
+
+- Links to the hosts that you list, with their subdomains. Set `allowedLinkHosts = listOf("example.com")` in the block. Write the host only, with no `https://` and no path.
+- Links and email addresses that a tool returned. The address must be a whole field of an object or a list, not a part of a longer text.
+- Email addresses that the user typed.
+
+If your app answers questions about your website, list its host.
+
 ## Match your brand
 
 The screens use the colors, type and shapes of the `MaterialTheme` around them.

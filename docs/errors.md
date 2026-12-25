@@ -30,7 +30,7 @@ For the first three, `WaslStrings.failure(code)` gives a sentence for the user, 
 | `provider_down`, `provider_unreachable` | The AI provider did not answer | Try again |
 | `model_unavailable` | The chosen model is not offered now | The user picks another one |
 | `answer_interrupted` | The answer was cut off | Try again |
-| `guard_stopped` | A guard in the TensorPass SDK stopped the answer, for example over a link to a host that you did not allow | See [`allowedLinkHosts`](reference/wasl.md#waslbuilder) |
+| `guard_stopped` | A guard in the TensorPass SDK stopped the answer, for example over a link to a host that you did not allow | See [Let answers link to websites](guides/chat.md#let-answers-link-to-websites) |
 | `conversation_too_long` | The question, the instructions, the tools and the history are over 256 KB together, or the answer was too long to keep | Lower `sentQuestions`, or start a new chat |
 | `page_silent` | The page stopped responding during an answer | Try again |
 | `engine_restarted` | The page loaded again during an answer | Try again |
