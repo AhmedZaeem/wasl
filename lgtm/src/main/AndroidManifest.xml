@@ -12,9 +12,6 @@
             android:name="androidx.browser.customtabs.PostMessageService"
             tools:ignore="MissingClass"
             tools:node="remove" />
-        <service
-            android:name="wasl.android.TabKeepAlive"
-            tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

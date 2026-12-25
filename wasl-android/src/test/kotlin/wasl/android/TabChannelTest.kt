@@ -480,23 +480,56 @@ class TabChannelTest {
     }
 
     @Test
-    fun a_page_that_stops_during_an_answer_ends_it_and_the_next_question_shows_the_tab() = runTest {
+    fun a_page_that_stops_during_an_answer_is_shown_and_the_answer_goes_on() = runTest {
         val tab = Tab(this)
         tab.connected()
         tab.hide()
         tab.ask()
         tab.browser.isAwake = false
 
-        advanceTimeBy(20_001)
+        advanceTimeBy(17_000)
+
+        assertEquals(1, tab.tabShows)
+        assertEquals(1, tab.appShows)
+        assertEquals(1, tab.asks)
+        assertEquals(emptyList(), tab.events)
+    }
+
+    @Test
+    fun a_page_that_keeps_stopping_is_shown_three_times_and_then_the_answer_ends() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
+        tab.ask()
+
+        repeat(4) {
+            tab.browser.isAwake = false
+            advanceTimeBy(17_000)
+        }
+
+        assertEquals(3, tab.tabShows)
         assertEquals("page_silent", assertIs<TurnEvent.Failed>(tab.events.single()).code)
         assertEquals("stop", tab.browser.posted.last().text("type"))
         assertIs<EngineState.Ready>(tab.state)
-        assertEquals(0, tab.tabShows)
+    }
 
+    @Test
+    fun a_page_that_stays_silent_when_shown_ends_the_answer() = runTest {
+        val tab = Tab(this)
+        tab.connected()
+        tab.hide()
         tab.ask()
-        advanceTimeBy(5_000)
+        tab.browser.isAwake = false
+        tab.onShow = {
+            tab.isAppInFront.value = false
+            tab.channel.navigated(SheetEvent.SHOWN)
+        }
+
+        advanceTimeBy(36_000)
+
+        assertEquals("page_silent", assertIs<TurnEvent.Failed>(tab.events.single()).code)
         assertEquals(1, tab.tabShows)
-        assertEquals(2, tab.asks)
+        assertEquals(1, tab.appShows)
     }
 
     @Test
@@ -633,8 +666,9 @@ class TabChannelTest {
         tab.desk.answer(checkNotNull(tab.desk.open.value), approved = true)
         runCurrent()
         tab.browser.isAwake = false
+        tab.onShow = {}
 
-        advanceTimeBy(20_001)
+        advanceTimeBy(36_000)
 
         assertEquals("page_silent", tab.events.filterIsInstance<TurnEvent.Failed>().single().code)
     }
