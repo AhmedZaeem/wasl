@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -129,8 +128,7 @@ private fun Offers(offers: List<String>, isEnabled: Boolean, onPick: (String) ->
         for (offer in offers) {
             SuggestionChip(
                 onClick = { onPick(offer) },
-                label = { Text(offer, Modifier.padding(vertical = 8.dp)) },
-                modifier = Modifier.widthIn(max = 280.dp),
+                label = { Text(offer, Modifier.padding(vertical = 8.dp), maxLines = 1, softWrap = false) },
                 enabled = isEnabled,
             )
         }

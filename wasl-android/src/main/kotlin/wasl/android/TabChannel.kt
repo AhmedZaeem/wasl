@@ -2,6 +2,8 @@ package wasl.android
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -209,7 +211,8 @@ internal class TabChannel(
         return null
     }
 
-    private suspend fun watchPage() {
+    private suspend fun watchPage() = coroutineScope {
+        var wakes = 0
         combine(visible, app.isInFront, engine.openDecisions) { isVisible, isInFront, decisions ->
             !isVisible && isInFront && decisions == 0
         }
@@ -219,7 +222,12 @@ internal class TabChannel(
                     delay(PING_EVERY_MS)
                     if (!engine.pageAnswers(PING_MS)) {
                         isSilent = true
-                        engine.stopTurn(SILENT, "The page does not answer")
+                        val mayWake = wakes++ < MAX_WAKES
+                        this@coroutineScope.launch {
+                            val failure = if (mayWake) wake() else SILENT
+                            if (failure != null) engine.stopTurn(failure, "The page does not answer")
+                        }
+                        awaitCancellation()
                     }
                 }
             }
@@ -245,6 +253,7 @@ internal class TabChannel(
         const val RETRY_MS = 200L
         const val WAKE_MS = 20_000L
         const val PING_EVERY_MS = 10_000L
-        const val PING_MS = 10_000L
+        const val PING_MS = 5_000L
+        const val MAX_WAKES = 3
     }
 }
