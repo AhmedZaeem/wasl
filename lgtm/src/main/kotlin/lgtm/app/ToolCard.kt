@@ -133,9 +133,9 @@ private fun ChallengeCard(json: JsonObject, onOpen: (String) -> Unit) {
 private fun ReviewCard(json: JsonObject) {
     val isGood = json.getValue("is_good").jsonPrimitive.boolean
     ResultCard(stringResource(if (isGood) R.string.looks_good else R.string.needs_changes)) {
-        Text(json.text("summary"), style = MaterialTheme.typography.bodyLarge)
+        Words(json.text("summary"), MaterialTheme.typography.bodyLarge)
         for (note in json.getValue("notes").jsonArray.map { it.jsonObject }) {
-            Text(note.text("title"), style = MaterialTheme.typography.bodyLarge)
+            Words(note.text("title"), MaterialTheme.typography.bodyLarge)
             Quiet(linesText(note.number("first_line")..note.number("last_line")))
         }
     }
