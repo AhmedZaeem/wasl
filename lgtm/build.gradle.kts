@@ -21,6 +21,15 @@ android {
         versionName = "0.2"
     }
 
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         compose = true
     }
@@ -38,10 +47,6 @@ android {
         warningsAsErrors = true
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
-}
-
-androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enable = false }
 }
 
 kotlin {
