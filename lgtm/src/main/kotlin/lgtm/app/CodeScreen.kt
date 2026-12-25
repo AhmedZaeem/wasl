@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,34 +37,33 @@ internal fun CodeScreen(model: LgtmViewModel, progress: Progress) {
     Page(CODE_SCREEN_TAG) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Quiet(stringResource(R.string.code_text))
-            CodeKeyboard {
-                OutlinedTextField(
-                    code,
-                    model::writeCode,
-                    Modifier.fillMaxWidth().testTag(CODE_FIELD_TAG),
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = CodeFont,
-                        textDirection = TextDirection.Ltr,
-                    ),
-                    label = { Text(stringResource(R.string.code_label)) },
-                    supportingText = {
-                        Text(
-                            if (isTooLong) {
-                                stringResource(R.string.code_too_long, "${Snippet.MAX_LINES}", "${Snippet.MAX_LENGTH}")
-                            } else {
-                                stringResource(R.string.code_secrets)
-                            },
-                        )
-                    },
-                    isError = isTooLong,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                    ),
-                    minLines = 5,
-                    maxLines = 12,
-                )
-            }
+            OutlinedTextField(
+                code,
+                model::writeCode,
+                Modifier.fillMaxWidth().testTag(CODE_FIELD_TAG),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = CodeFont,
+                    textDirection = TextDirection.Ltr,
+                ),
+                label = { Text(stringResource(R.string.code_label)) },
+                supportingText = {
+                    Text(
+                        if (isTooLong) {
+                            stringResource(R.string.code_too_long, "${Snippet.MAX_LINES}", "${Snippet.MAX_LENGTH}")
+                        } else {
+                            stringResource(R.string.code_secrets)
+                        },
+                    )
+                },
+                isError = isTooLong,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
+                ),
+                minLines = 5,
+                maxLines = 12,
+            )
             Button(
                 model::addSnippet,
                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
