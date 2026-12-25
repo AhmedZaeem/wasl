@@ -87,7 +87,7 @@ class OwnToolsTest {
 
     @Test
     fun the_problem_can_take_two_sentences() = runTest {
-        assertEquals("bad_args", codeOf(write("problem" to JsonPrimitive("x".repeat(201)))))
+        assertEquals("too_long", codeOf(write("problem" to JsonPrimitive("x".repeat(201)))))
         assertIs<ToolResult.Ok>(write("problem" to JsonPrimitive("x".repeat(200))))
     }
 
