@@ -52,4 +52,22 @@
     <string name="wasl_sign_out">تسجيل الخروج</string>
     <string name="wasl_key_left">يبقى مفتاح OpenRouter صالحًا بعد تسجيل الخروج.</string>
     <string name="wasl_delete_key">احذفه من OpenRouter</string>
+
+    <string name="wasl_connect_text">تأتي الإجابات من حساب الذكاء الاصطناعي الخاص بك في تطبيق TensorPass.</string>
+    <string name="wasl_connect">ربط TensorPass</string>
+    <string name="wasl_connect_missing">تأتي الإجابات عبر تطبيق TensorPass، وهو غير مثبت على هذا الهاتف.</string>
+    <string name="wasl_connect_get">تنزيل TensorPass</string>
+    <string name="wasl_connect_waiting">وافق على هذا التطبيق في TensorPass، ثم ارجع إلى هنا.</string>
+    <string name="wasl_connect_open">فتح TensorPass</string>
+    <string name="wasl_connect_again">الربط من جديد</string>
+    <string name="wasl_disconnect">قطع الاتصال</string>
+    <string name="wasl_message">رسالة</string>
+    <string name="wasl_send">إرسال</string>
+    <string name="wasl_new_chat">محادثة جديدة</string>
+    <string name="wasl_more">المزيد</string>
+    <string name="wasl_back">رجوع</string>
+    <string name="wasl_tool_running">%1$s: جارٍ التنفيذ…</string>
+    <string name="wasl_tool_done">%1$s: تم</string>
+    <string name="wasl_tool_declined">%1$s: مرفوض</string>
+    <string name="wasl_tool_failed">%1$s: لم ينجح</string>
 </resources>

@@ -11,10 +11,7 @@
         <package android:name="app.tensorpass.aiwallet" />
     </queries>
 
-    <application
-        android:dataExtractionRules="@xml/wasl_data_extraction_rules"
-        android:fullBackupContent="@xml/wasl_backup_rules"
-        android:usesCleartextTraffic="false">
+    <application>
         <service
             android:name="androidx.browser.customtabs.PostMessageService"
             android:exported="true"

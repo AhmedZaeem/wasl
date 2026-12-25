@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
+        android:dataExtractionRules="@xml/wasl_data_extraction_rules"
+        android:fullBackupContent="@xml/wasl_backup_rules"
         android:label="Wasl spike"
         android:supportsRtl="true">
         <activity
