@@ -3,7 +3,7 @@
 24 and 25 December 2026, on Linux.
 
 - **`:wasl-core`:** 198 JUnit tests.
-- **`:lgtm-core`:** 98 JUnit tests. The five bug challenges are compiled or run in their broken and fixed forms, one of them in `:lgtm` with Compose. The five review challenges were only read.
+- **`:lgtm-core`:** 99 JUnit tests. The five bug challenges are compiled or run in their broken and fixed forms, one of them in `:lgtm` with Compose. The five review challenges were only read.
 - **`:wasl-android`:** 225 JUnit tests, on Robolectric at API 36 where they need Android.
 - **`:lgtm`:** 54 JUnit tests on Robolectric, with a scripted stand-in for the wallet: the code view, solving, giving up, hints, design, the talk, the coach writing a challenge, the review of pasted code, connecting and disconnecting, deleting everything, and coming back after the process dies.
 - **`:lgtm` 0.2 on an emulator**, without the wallet: every tab, a challenge and its talk in English light, Arabic dark and Arabic light at 200% font, and the coach in landscape. A wrong and a right pick, giving up, a hint, a saved design answer, pasting and deleting code, and deleting everything.

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import lgtm.core.Block
 import lgtm.core.Span
 import lgtm.core.blocksOf
+import lgtm.core.spansOf
 import wasl.android.R as WaslR
 
 @Composable
@@ -58,6 +59,11 @@ internal fun AnswerText(text: String) {
             }
         }
     }
+}
+
+@Composable
+internal fun Words(text: String, style: TextStyle) {
+    Words(remember(text) { spansOf(text) }, style)
 }
 
 @Composable
