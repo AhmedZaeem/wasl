@@ -10,6 +10,7 @@
         android:layout_height="wrap_content"
         android:padding="16dp"
         android:text="Help"
+        android:textAlignment="viewStart"
         android:textSize="20sp" />
 
     <androidx.compose.ui.platform.ComposeView

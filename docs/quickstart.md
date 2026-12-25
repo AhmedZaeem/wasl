@@ -18,7 +18,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import wasl.android.WaslScreen
 import wasl.android.rememberWasl
 
@@ -27,7 +30,7 @@ class QuickstartActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 val wasl = rememberWasl {
                     instructions = "You help people plan trips. Keep answers short."
                 }
@@ -38,7 +41,7 @@ class QuickstartActivity : ComponentActivity() {
 }
 ```
 
-`rememberWasl` creates the chat once and keeps it when the phone rotates. `WaslScreen` draws it. The activity must be a `ComponentActivity`, which every Compose activity already is.
+`rememberWasl` creates the chat once and keeps it when the phone rotates. `WaslScreen` draws it. The activity must be a `ComponentActivity`, which every Compose activity already is. If your project has a theme of its own, use it in place of `MaterialTheme(...)`.
 
 ## Run it
 

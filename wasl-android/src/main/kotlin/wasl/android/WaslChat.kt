@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
@@ -87,7 +88,13 @@ public fun WaslChat(
 private fun Suggestions(suggestions: List<String>, onPick: (String) -> Unit) {
     Column {
         for (suggestion in suggestions) {
-            SuggestionChip({ onPick(suggestion) }, { Text(suggestion, Modifier.padding(vertical = 8.dp)) })
+            SuggestionChip({ onPick(suggestion) }, {
+                Text(
+                    suggestion,
+                    Modifier.padding(vertical = 8.dp),
+                    style = LocalTextStyle.current.byContent(),
+                )
+            })
         }
     }
 }

@@ -8,7 +8,7 @@
 
 **A message that asks for a higher `compileSdk`.** Set it to 37.1 as in [Installation](installation.md#add-it-to-a-project), and install that platform in the SDK Manager.
 
-**`Module was compiled with an incompatible version of Kotlin`.** Your project uses a Kotlin older than 2.4. Raise it as in [Installation](installation.md#add-it-to-a-project).
+**`Module was compiled with an incompatible version of Kotlin`.** Your project uses a Kotlin older than 2.2. Raise the `kotlin` version in your version catalog and sync the project.
 
 **`The run block of ... must end with a text, a number, a list, JSON or a @Serializable class`.** The last line of a tool's `run` returns something that cannot become JSON. Return a simpler value, or end the block with `Unit`.
 

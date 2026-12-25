@@ -4,7 +4,7 @@ Wasl is not on Maven Central yet. You build it once and publish it to the Maven 
 
 ## Publish the library to your computer
 
-You need JDK 21, Node 22.18 or newer, and the Android SDK with platform 37.1.
+You need JDK 17 or newer, Node 22.18 or newer, and the Android SDK with platform 37.1.
 
 1. Open a terminal in the `wasl` folder and install the packages of the web page:
 
@@ -66,12 +66,7 @@ The library is now in `~/.m2/repository/dev/wasl`. Only this step needs Node. Th
     }
     ```
 
-4. Use Kotlin 2.4 or newer. A new project from Android Studio can start with an older version, such as 2.2.10, which cannot read the library. Change it in the version catalog and sync the project:
-
-    ```toml title="gradle/libs.versions.toml"
-    [versions]
-    kotlin = "2.5.0"
-    ```
+4. Use Kotlin 2.2 or newer. New projects from Android Studio already do.
 
 You do not have to change your manifest. Wasl adds the `INTERNET` permission and what it needs to find TensorPass.
 
