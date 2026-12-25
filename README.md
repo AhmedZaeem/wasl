@@ -93,7 +93,7 @@ To run it, connect a phone or an emulator with Android 10 or newer:
 ./gradlew :lgtm:installDebug
 ```
 
-Then open LGTM from the launcher. It follows the language and theme of the phone.
+Then open LGTM from the launcher. `:lgtm:assembleRelease` makes the small build to pass around. It is signed with the debug key of the computer that built it, so it is not for a store. It follows the language and theme of the phone.
 
 ### The answer key
 
