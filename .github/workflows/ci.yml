@@ -21,6 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - run: tools/no-comments.sh
+      - run: python3 tools/check-docs.py
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -47,7 +48,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts
         working-directory: web
-      - run: ./gradlew :wasl-android:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug :lgtm:assembleRelease
+      - run: ./gradlew :wasl-android:testDebugUnitTest :samples:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug :wasl-android:publishReleasePublicationToFolderRepository :wasl-core:publishReleasePublicationToFolderRepository :lgtm:assembleRelease
 
   web:
     runs-on: ubuntu-24.04

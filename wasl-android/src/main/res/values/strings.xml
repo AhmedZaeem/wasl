@@ -52,4 +52,22 @@
     <string name="wasl_sign_out">Sign out</string>
     <string name="wasl_key_left">Your OpenRouter key still works after sign-out.</string>
     <string name="wasl_delete_key">Delete it on OpenRouter</string>
+
+    <string name="wasl_connect_text">Answers come from your own AI account in the TensorPass app.</string>
+    <string name="wasl_connect">Connect TensorPass</string>
+    <string name="wasl_connect_missing">Answers come through the TensorPass app, which isn\'t on this phone.</string>
+    <string name="wasl_connect_get">Get TensorPass</string>
+    <string name="wasl_connect_waiting">Approve this app in TensorPass, then come back.</string>
+    <string name="wasl_connect_open">Open TensorPass</string>
+    <string name="wasl_connect_again">Connect again</string>
+    <string name="wasl_disconnect">Disconnect</string>
+    <string name="wasl_message">Message</string>
+    <string name="wasl_send">Send</string>
+    <string name="wasl_new_chat">New chat</string>
+    <string name="wasl_more">More</string>
+    <string name="wasl_back">Back</string>
+    <string name="wasl_tool_running">%1$s: working…</string>
+    <string name="wasl_tool_done">%1$s: done</string>
+    <string name="wasl_tool_declined">%1$s: declined</string>
+    <string name="wasl_tool_failed">%1$s: didn\'t work</string>
 </resources>

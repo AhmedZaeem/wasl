@@ -1,10 +1,12 @@
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    `maven-publish`
 }
 
 abstract class BundleWebPage : DefaultTask() {
@@ -79,12 +81,18 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
     }
 
     lint {
@@ -100,10 +108,27 @@ androidComponents {
     }
 }
 
+publishing {
+    publications {
+        register<MavenPublication>("release") {
+            afterEvaluate { from(components["release"]) }
+        }
+    }
+    repositories {
+        maven {
+            name = "folder"
+            url = uri(rootProject.layout.buildDirectory.dir("repo"))
+        }
+    }
+}
+
 kotlin {
     explicitApi()
+    coreLibrariesVersion = libs.versions.kotlin.consumer.get()
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
+        languageVersion.set(KotlinVersion.KOTLIN_2_3)
+        apiVersion.set(KotlinVersion.KOTLIN_2_3)
+        jvmTarget.set(JvmTarget.JVM_11)
         allWarningsAsErrors.set(true)
     }
 }

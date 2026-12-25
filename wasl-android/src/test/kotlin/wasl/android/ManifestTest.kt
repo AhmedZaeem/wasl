@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.res.XmlResourceParser
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
@@ -33,6 +34,13 @@ class ManifestTest {
     @Test
     fun `cleartext traffic is off`() {
         assertEquals(0, context.applicationInfo.flags and ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)
+    }
+
+    @Test
+    fun `the library leaves the backup rules to the app`() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+
+        assertEquals(false, "android:dataExtractionRules" in manifest || "android:fullBackupContent" in manifest)
     }
 
     @Test
