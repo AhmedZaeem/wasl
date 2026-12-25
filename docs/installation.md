@@ -1,6 +1,6 @@
 # Installation
 
-Wasl is not on Maven Central yet. You build it once and publish it to the Maven repository on your computer. Your projects then use it like any other library.
+Wasl is not on Maven Central yet. You build it from its source once and publish it to the Maven repository on your computer. Your projects then use it like any other library.
 
 ## Publish the library to your computer
 
@@ -27,6 +27,12 @@ You need JDK 17 or newer, Node 22.18 or newer, and the Android SDK with platform
     ```
 
 The library is now in `~/.m2/repository/dev/wasl`. Only this step needs Node. The page is packed inside the library, so your projects do not need it.
+
+If you received Wasl as a zip file, it is already built. Skip this part, unpack the file, and use its `maven` folder in place of `mavenLocal()` below:
+
+```kotlin title="settings.gradle.kts"
+maven(url = "/home/you/wasl-0.1.0/maven")
+```
 
 ## Add it to a project
 
