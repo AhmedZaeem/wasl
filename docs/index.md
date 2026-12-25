@@ -57,7 +57,7 @@ The app serves a small page from the phone itself and opens it in the browser in
 | | |
 | --- | --- |
 | Android | 10 or newer (API 29) |
-| Kotlin | 2.4 or newer |
+| Kotlin | 2.2 or newer |
 | Compose | Material 3 |
 | On the user's phone | TensorPass from Google Play, with one AI account connected |
 
