@@ -86,6 +86,10 @@ public class CoachTopic(
             val how = if (result.revealed) "opened the answer" else "score ${result.score}"
             appendLine("- ${result.day}: ${JsonPrimitive(title)} (${result.skill}), $how")
         }
+        appendLine("The user's challenges now. A challenge that is not in this list was deleted, so do not suggest it:")
+        for (challenge in desk.packOf(progress).challenges) {
+            appendLine("- ${JsonPrimitive(challenge.title)} (${challenge.skill}, level ${challenge.level})")
+        }
         appendLine("Week plan:")
         for (day in progress.plan?.days.orEmpty()) appendLine("- ${day.date}: ${day.skill}, level ${day.level}")
         appendLine("Answer in ${language.englishName}.")
