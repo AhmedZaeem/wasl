@@ -2,13 +2,29 @@
 
 An unofficial Kotlin library that puts [TensorPass AI Connect](https://www.npmjs.com/package/@tensorpass/aiconnect) in Jetpack Compose apps. It is not made or endorsed by TensorPass. The names are provisional.
 
-The app keeps the tools, the approvals and the data. The web page only talks to the model.
+```kotlin
+val wasl = rememberWasl {
+    instructions = "You help people plan trips. Keep answers short."
+}
+WaslScreen(wasl, title = "Trip helper")
+```
 
-| Mode | What the user sees | Accounts |
-| --- | --- | --- |
-| Wallet page | A Compose chat. The app serves the SDK's page itself and opens it in the TensorPass app, with no website | The wallet |
-| Full screen | A Compose chat, with the SDK in a covered WebView | OpenRouter, TensorPass plan |
-| Browser sheet | Compose on top, the SDK's own chat in a Partial Custom Tab | All of those, free answers and the wallet |
+This is a whole chat screen. Each user answers with the AI account in their TensorPass app, so your app needs no API key and no server. You can give the AI [tools](docs/guides/tools.md) written in Kotlin. A tool that changes something runs only after the user approves it on a card drawn by your app.
+
+## Documentation
+
+- [Installation](docs/installation.md) and [quickstart](docs/quickstart.md)
+- [Tutorial: an expense list](docs/tutorial.md)
+- Guides: [chat screens](docs/guides/chat.md), [tools](docs/guides/tools.md), [approvals](docs/guides/approvals.md), [connection](docs/guides/connection.md), [demo mode and tests](docs/guides/demo-and-testing.md), [XML layouts and Java](docs/guides/views.md), [other ways to answer](docs/guides/engines.md)
+- [Reference](docs/reference/index.md) and [error codes](docs/errors.md)
+- [Troubleshooting](docs/troubleshooting.md)
+
+To read it as a website on your computer:
+
+```bash
+pip install "mkdocs<2" mkdocs-material
+mkdocs serve
+```
 
 ## Status
 
@@ -17,6 +33,7 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | `:wasl-core` | Built and tested on the JVM |
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
 | `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The wallet page answered with a real account on a phone. The sheet and the hosted page exchanged messages there without one |
+| `:samples` | The apps of the documentation, with an expense list in demo mode |
 | `:lgtm-core` | Challenges, grading, week plan, code review and the tools the model can call. Tested on the JVM |
 | `:lgtm` | App with 12 challenges, a coach and code review, on the TensorPass wallet. The talk works with the real wallet; the code review has not been tried with it |
 | Azma | On hold |
@@ -26,8 +43,9 @@ An earlier demo of LGTM, the storage, the locked WebView and the browser sheet r
 
 ## Layout
 
-- `wasl-core`: the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
+- `wasl-core`: the `Wasl` object, the tool builder, demo mode, the protocol, grants, tool host, approval desk, chat controller, and the engine and sheet logic. Pure Kotlin.
 - `wasl-android`: the locked WebView, the bridge, sign-in, the Compose chat, approval card and account screen, the browser sheet, their Arabic and English text, and the Keystore storage.
+- `samples`: the code in the documentation, as an app you can run. `tools/check-docs.py` compares the two in CI.
 - `lgtm-core`: the rules of LGTM, a daily code challenge. Pure Kotlin.
 - `lgtm`: the LGTM app, in English and Arabic.
 - `spike`: a debug app for the checks in SPIKE.md, and a demo of the screens that needs no account.
@@ -53,7 +71,7 @@ npm run build:engine
 The Android modules need SDK platform 37.1, its path in `local.properties`, and `npm ci` done in `web`:
 
 ```bash
-./gradlew :wasl-android:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug
+./gradlew :wasl-android:testDebugUnitTest :samples:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug
 ```
 
 The storage test needs an emulator or a phone:
