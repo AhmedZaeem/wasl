@@ -47,7 +47,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts
         working-directory: web
-      - run: ./gradlew :wasl-android:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug
+      - run: ./gradlew :wasl-android:testDebugUnitTest :samples:testDebugUnitTest :lgtm:testDebugUnitTest lintDebug assembleDebug :wasl-android:publishReleasePublicationToFolderRepository :wasl-core:publishReleasePublicationToFolderRepository
 
   web:
     runs-on: ubuntu-24.04
