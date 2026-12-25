@@ -30,7 +30,7 @@
 
 **Every card is declined at once.** `ApprovalSheet` declines a card when it leaves the screen. Check that your screen does not swap the chat for something else while the AI is answering.
 
-**An answer ends with "The answer was stopped because it looked unsafe."** The SDK's guard stopped it. The usual reason is a link to a site that you did not list in `allowedLinkHosts`.
+**An answer ends with "The answer was stopped because it looked unsafe."** The SDK's guard stopped it. The usual reason is a link to a site that you did not allow. See [Let answers link to websites](guides/chat.md#let-answers-link-to-websites).
 
 **The keyboard covers the message field.** With `WaslChat`, add `Modifier.imePadding()` around it and `android:windowSoftInputMode="adjustResize"` to the activity.
 
