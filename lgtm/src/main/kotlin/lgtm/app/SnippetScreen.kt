@@ -121,7 +121,7 @@ private fun VerdictPanel(verdict: Verdict) {
                 stringResource(if (verdict.isGood) R.string.looks_good else R.string.needs_changes),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            Text(verdict.summary, style = MaterialTheme.typography.bodyLarge)
+            Words(verdict.summary, MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.ai_review), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -169,8 +169,8 @@ private fun NoteCard(note: Note) {
                 style = MaterialTheme.typography.labelLarge,
             )
             Quiet(linesText(note.lines))
-            Text(note.title, style = MaterialTheme.typography.titleMedium)
-            Text(note.why, style = MaterialTheme.typography.bodyMedium)
+            Words(note.title, MaterialTheme.typography.titleMedium)
+            Words(note.why, MaterialTheme.typography.bodyMedium)
         }
     }
 }
