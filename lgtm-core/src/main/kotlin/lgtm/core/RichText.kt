@@ -48,7 +48,7 @@ public fun blocksOf(text: String): List<Block> {
     return blocks
 }
 
-internal fun spansOf(text: String): List<Span> {
+public fun spansOf(text: String): List<Span> {
     val spans = mutableListOf<Span>()
     var end = 0
     for (match in INLINE.findAll(text)) {

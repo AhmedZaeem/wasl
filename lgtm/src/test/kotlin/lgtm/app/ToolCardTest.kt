@@ -80,10 +80,11 @@ class ToolCardTest {
 
     @Test
     fun `a review shows its verdict and notes`() {
-        val note = """{"first_line":2,"last_line":3,"title":"Leak"}"""
-        show("submit_review", ToolResult.Ok("""{"is_good":false,"summary":"One leak","notes":[$note]}"""))
+        val note = """{"first_line":2,"last_line":3,"title":"Close `file`"}"""
+        show("submit_review", ToolResult.Ok("""{"is_good":false,"summary":"One **leak**","notes":[$note]}"""))
         sees("Needs changes")
         sees("One leak")
+        sees("Close file")
         sees("Lines 2 to 3")
     }
 }
