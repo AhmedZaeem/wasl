@@ -103,7 +103,7 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **Hiding the tab keeps the channel, but the browser stops the page after 60 to 90 seconds,** also with an open WebSocket.
 - **A question after 50 seconds hidden, or to a page that misses a ping, shows the tab first.** It is sent once, when the page answers. Then the app comes back to the front.
 - **The tab comes back with a new `#wasl-<number>`,** because opening the same address again reloads the page.
-- **During an answer the app pings the hidden page every 10 seconds.** With no reply in 10 more, the answer ends with `page_silent`. It does this only while the app is in front, so time spent in the wallet does not count.
+- **During an answer the app pings the hidden page every 10 seconds.** With no reply in 5 more, it shows the page to wake it and comes back, and the answer goes on. A free model took more than 20 s on the phone, long enough for the page to sleep. After three such wakes, or when the page stays silent in front, the answer ends with `page_silent`. It does this only while the app is in front, so time spent in the wallet does not count.
 - **Brave gives the page's origin with a closing slash.** Both forms are accepted, nothing longer.
 - **Chrome checks the site again on each channel request.** Only the first good result asks for a channel, or the requests never end.
 - **After a reload Chrome says the channel is ready twice,** the first time before it takes messages. The sheet waits for one that works.
