@@ -18,7 +18,7 @@ The app keeps the tools, the approvals and the data. The web page only talks to 
 | `web/` | Built, tested with vitest and tried in desktop Chromium |
 | `:wasl-android` | Covered WebView engine, sign-in, chat, approval card, account screen, sealed storage and the browser sheet. The wallet page answered with a real account on a phone. The sheet and the hosted page exchanged messages there without one |
 | `:lgtm-core` | Challenges, grading, week plan, code review and the tools the model can call. Tested on the JVM |
-| `:lgtm` | App with 12 challenges, a coach and code review, on the TensorPass wallet. The talk works with the real wallet; the code review has not been tried with it |
+| `:lgtm` | App with 12 challenges, a coach and code review, on the TensorPass wallet. Tried with the real wallet on one phone |
 | Azma | On hold |
 | 16 checks on a real phone | 6 passed on one phone and on an emulator. 10 not run, see [SPIKE.md](docs/SPIKE.md) |
 

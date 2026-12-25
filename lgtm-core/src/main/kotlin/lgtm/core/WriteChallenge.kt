@@ -131,7 +131,7 @@ internal class WriteChallenge(
         const val MAX_CODE = 3_000
         const val MIN_LINES = 3
         const val MAX_LINES = 40
-        const val MAX_PROBLEM = 120
+        const val MAX_PROBLEM = 200
         const val MAX_WHY = 600
         const val MAX_HINT = 200
         val SKILL = Regex("[a-z][a-z0-9+#. -]*")

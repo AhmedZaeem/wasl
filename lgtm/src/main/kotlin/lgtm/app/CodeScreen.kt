@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,7 +42,7 @@ internal fun CodeScreen(model: LgtmViewModel, progress: Progress) {
                 model::writeCode,
                 Modifier.fillMaxWidth().testTag(CODE_FIELD_TAG),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = CodeFont,
                     textDirection = TextDirection.Ltr,
                 ),
                 label = { Text(stringResource(R.string.code_label)) },
@@ -59,6 +59,7 @@ internal fun CodeScreen(model: LgtmViewModel, progress: Progress) {
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
                 ),
                 minLines = 5,
                 maxLines = 12,
@@ -96,7 +97,7 @@ private fun Snippets(snippets: List<Snippet>, onOpen: (String) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         snippet.title,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = CodeFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
