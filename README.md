@@ -15,6 +15,8 @@ This is a whole chat screen. Each user answers with the AI account in their Tens
 
 ## Documentation
 
+The documentation is at [ahmedzaeem.github.io/wasl](https://ahmedzaeem.github.io/wasl/). The same pages are in this repository:
+
 - [Installation](docs/installation.md) and [quickstart](docs/quickstart.md)
 - [Tutorial: an expense list](docs/tutorial.md)
 - Guides: [chat screens](docs/guides/chat.md), [tools](docs/guides/tools.md), [approvals](docs/guides/approvals.md), [connection](docs/guides/connection.md), [demo mode and tests](docs/guides/demo-and-testing.md), [XML layouts and Java](docs/guides/views.md), [other ways to answer](docs/guides/engines.md)
@@ -24,7 +26,7 @@ This is a whole chat screen. Each user answers with the AI account in their Tens
 To read it as a website on your computer:
 
 ```bash
-pip install "mkdocs<2" mkdocs-material
+pip install -r tools/docs-requirements.txt
 mkdocs serve
 ```
 
@@ -122,3 +124,7 @@ The app grades lines without a network. The model does not get the answer key un
 ## Rules for the code
 
 Tests come first, and code has no comments. `tools/no-comments.sh` checks the second rule in CI. Reasons live in [DECISIONS.md](docs/DECISIONS.md), and the threat model in [SECURITY.md](docs/SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE), the same as AI Connect. The LGTM app also carries the JetBrains Mono font, which is under the [SIL Open Font License](lgtm/src/main/assets/fonts/JetBrainsMono-OFL.txt). The documentation site uses it too, with [Readex Pro](docs/assets/fonts/ReadexPro-OFL.txt).

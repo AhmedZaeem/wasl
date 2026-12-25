@@ -1,5 +1,8 @@
 # Wasl
 
+<div class="lead" markdown>
+<div markdown>
+
 Wasl is a Kotlin library that adds an AI chat to an Android app. Each user answers with their own AI account, which they keep in the [TensorPass](https://tensorpass.app) app. Your app needs no API key and no server, and you pay nothing per answer.
 
 ```kotlin
@@ -10,6 +13,15 @@ WaslScreen(wasl, title = "Trip helper")
 ```
 
 These lines give you a chat screen with a connect button, streamed answers, Markdown, retry and stop, in English and Arabic.
+
+[Get started](quickstart.md) [Installation](installation.md)
+
+</div>
+<figure>
+<img src="images/expenses-card.png" width="270" alt="A card titled Add expense, with a name, an amount, a category and the buttons Approve and Decline">
+<figcaption>The AI asked to add an expense. Nothing is saved until the user approves.</figcaption>
+</figure>
+</div>
 
 Wasl is built on TensorPass's web SDK, [`@tensorpass/aiconnect`](https://www.npmjs.com/package/@tensorpass/aiconnect). It is an independent project. TensorPass does not make or endorse it.
 
