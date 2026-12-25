@@ -11,7 +11,7 @@ No phone nearby? [Demo mode](guides/demo-and-testing.md) shows the same screens 
 
 ## Add the chat
 
-Replace your activity with this one:
+Replace the code of your activity with this. Keep the `package` line at the top of your file, and keep the name of your activity, which is `MainActivity` in a new project. The manifest starts the activity by that name.
 
 ```kotlin title="QuickstartActivity.kt"
 import android.os.Bundle
