@@ -66,6 +66,13 @@ The library is now in `~/.m2/repository/dev/wasl`. Only this step needs Node. Th
     }
     ```
 
+4. Use Kotlin 2.4 or newer. A new project from Android Studio can start with an older version, such as 2.2.10, which cannot read the library. Change it in the version catalog and sync the project:
+
+    ```toml title="gradle/libs.versions.toml"
+    [versions]
+    kotlin = "2.5.0"
+    ```
+
 You do not have to change your manifest. Wasl adds the `INTERNET` permission and what it needs to find TensorPass.
 
 ## Modules
