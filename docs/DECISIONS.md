@@ -49,6 +49,7 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **`tool` finds the result's serializer when the tool is built.** A type that cannot become JSON fails on the first run of the app, not in the middle of an answer.
 - **Gradle asks Google's mirror of Maven Central first.** Maven Central often answers GitHub's machines with 429, and the android job then fails.
 - **The library is compiled as Kotlin 2.3**, with the 2.5 compiler, and depends on a standard library no newer than 2.3. A new Android Studio project uses Kotlin 2.2, which can read one version ahead and no more. For the same reason `kotlinx-serialization` stays at 1.11, because 1.12 brings the 2.4 standard library.
+- **The library is compiled for Java 11.** A new Android Studio project targets Java 11, and Kotlin refuses to inline the `tool` builder from a newer target.
 - **`rememberWasl` keeps the chat in a `ViewModel`.** The configure block runs once, and the docs say what must not be captured in it.
 - **Code in the docs is copied from `samples`.** CI fails when a block is not there word for word. Signatures and Gradle files are not compared.
 
