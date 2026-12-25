@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    `maven-publish`
 }
 
 abstract class BundleWebPage : DefaultTask() {
@@ -87,6 +88,12 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
+    }
+
     lint {
         warningsAsErrors = true
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
@@ -97,6 +104,20 @@ androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleWebEngine, BundleWebPage::assets)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleLocalPage, BundleWebPage::assets)
+    }
+}
+
+publishing {
+    publications {
+        register<MavenPublication>("release") {
+            afterEvaluate { from(components["release"]) }
+        }
+    }
+    repositories {
+        maven {
+            name = "folder"
+            url = uri(rootProject.layout.buildDirectory.dir("repo"))
+        }
     }
 }
 
