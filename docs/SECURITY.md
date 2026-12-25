@@ -33,7 +33,8 @@ The page is treated as hostile. A hijacked page can ask, but it cannot write.
 
 ## Limits
 
-- The OpenRouter key is in the page's `localStorage`, because the SDK keeps it there. Script running in the page could read it.
+- The OpenRouter key is in the page's `localStorage`, because the SDK keeps it there. Script running in the page could read it. A backup can copy it too, unless the app uses the rules in [Other ways to answer](guides/engines.md#sign-in-inside-the-app-without-tensorpass). The library does not set them for the app.
+- A chat saved with `saveAs` is a plain file in the app's storage. It is left out of backups.
 - A tab closed by hand never clears its storage. When the app dies while its tab is hidden, the page clears it only once the user comes back. Until then, an app that takes the same port and opens the address can read the wallet binding there. Whether the wallet would then ask the user again is not known.
 - Another app can keep opening connections and stop a page from connecting again. It gets no data that way.
 - Whoever reads the system log before the page has loaded could use the token first. The page then fails to connect. Reading that log takes adb or a system permission.

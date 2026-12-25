@@ -42,7 +42,13 @@ Where the code differs from the plan, or where the reason is not visible in the 
 - **The Custom Tab fallback needs an App Link in the app**, for the callback address, on the activity that owns `SignInFlow`. Coming back without it counts as `sign_in_cancelled`.
 - **`WEB_MESSAGE_LISTENER` is checked once**, when the engine is created. No WebView is made without it, so lint's `RequiresFeature` is suppressed at the two calls.
 - **A dead or hostile page loses its WebView** and is destroyed after the callback that reported it.
-- **The library manifest sets the backup rules and refuses cleartext.** An app with its own rules gets a merge error and has to add these excludes to them.
+- **The library manifest does not set backup rules or cleartext.** It did at first, and an app made from Android Studio's template then failed to merge. Only `WebViewAiEngine` keeps a key that a backup could copy, so its guide tells the app to use the rules. `allowBackup` stays the app's choice.
+- **`Wasl` is one object for the connection, the chat and the tools.** Before it, an app had to join the engine, tool host, card desk and controller itself, about 60 lines in LGTM. Those classes stay public for apps that need them.
+- **A tool is a `WRITE` unless it says otherwise.** Forgetting the line then costs a needless card and never a silent change.
+- **The tool builder writes the schema and checks the arguments from the same declaration**, so the two cannot differ.
+- **`tool` finds the result's serializer when the tool is built.** A type that cannot become JSON fails on the first run of the app, not in the middle of an answer.
+- **`rememberWasl` keeps the chat in a `ViewModel`.** The configure block runs once, and the docs say what must not be captured in it.
+- **Code in the docs is copied from `samples`.** CI fails when a block is not there word for word. Signatures and Gradle files are not compared.
 
 ## Screens
 
